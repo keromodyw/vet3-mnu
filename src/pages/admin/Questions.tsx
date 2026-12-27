@@ -93,7 +93,7 @@ export default function AdminQuestions() {
         <>
           <button onClick={() => navigate(`/admin/exams/${examId}/variants`)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-slate-700 font-medium hover:border-emerald-300">
             <Layers className="w-4 h-4" />
-            نسخ الامتحان
+            variants الامتحان
           </button>
           <button onClick={() => navigate(`/admin/import?examId=${examId}`)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-slate-700 font-medium hover:border-emerald-300">
             <FileSpreadsheet className="w-4 h-4" />

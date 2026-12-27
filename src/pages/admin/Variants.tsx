@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Edit, Eye, Layers, Plus, Trash2 } from 'lucide-react'
+import { Edit, Eye, Plus, Trash2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useLive } from '../../lib/live'
 import { isEssay, type QuestionRow } from '../../lib/questionType'
@@ -47,7 +47,7 @@ export default function AdminVariants() {
 
   const save = async () => {
     if (!draft) return
-    if (!draft.name.trim()) return toast('اكتب اسم النسخة', 'error')
+    if (!draft.name.trim()) return toast('اكتب اسم الـ variant', 'error')
     if (!countOf(draft)) return toast('اختار سؤال واحد على الأقل', 'error')
     setSaving(true)
     const { id, ...rest } = draft
@@ -57,17 +57,17 @@ export default function AdminVariants() {
       : await supabase.from('exam_variants').insert({ ...payload, exam_id: examId })
     setSaving(false)
     if (error) return toast(error.message, 'error')
-    toast('النسخة اتحفظت ✅')
+    toast('الـ variant اتحفظ ✅')
     setDraft(null)
     reload()
   }
 
   const remove = async (v: Variant) => {
-    const ok = await confirmDialog({ title: `تمسح نسخة "${v.name}"؟`, message: 'الأسئلة الأصلية مش هتتمسح.', confirmText: 'امسح', danger: true })
+    const ok = await confirmDialog({ title: `تمسح variant "${v.name}"؟`, message: 'الأسئلة الأصلية مش هتتمسح.', confirmText: 'امسح', danger: true })
     if (!ok) return
     const { error } = await supabase.from('exam_variants').delete().eq('id', v.id)
     if (error) return toast(error.message, 'error')
-    toast('النسخة اتمسحت')
+    toast('الـ variant اتمسح')
     reload()
   }
 
@@ -82,29 +82,34 @@ export default function AdminVariants() {
 
   return (
     <AdminLayout
-      title={`نسخ: ${data?.name || ''}`}
-      subtitle="نفس الأسئلة والصور بطريقة حل تانية"
+      title={`variants settings: ${data?.name || ''}`}
       live={connected}
       back={{ label: 'رجوع للأسئلة', to: `/admin/exams/${examId}/questions` }}
       actions={
         <button onClick={newDraft} disabled={!questions.length || data?.missing} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-medium disabled:opacity-40">
           <Plus className="w-4 h-4" />
-          ضيف نسخة
+          ضيف variant
         </button>
       }
     >
       {loading ? (
         <div className="h-40 rounded-3xl bg-slate-200/60 animate-pulse" />
       ) : data?.missing ? (
-        <div className="text-center py-12 bg-white rounded-3xl border border-slate-200 text-slate-600">مقدرناش نقرا جدول النسخ. اتأكد إنك شغّلت supabase/yalla-variants.sql</div>
-      ) : !data?.variants.length ? (
-        <div className="text-center py-16 bg-white rounded-3xl border border-slate-200">
-          <Layers className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-          <p className="text-slate-600">مفيش نسخ للامتحان ده لسه</p>
-        </div>
+        <div className="text-center py-12 bg-white rounded-3xl border border-slate-200 text-slate-600">مقدرناش نقرا جدول الـ variants. اتأكد إنك شغّلت supabase/yalla-variants.sql</div>
       ) : (
         <div className="space-y-4">
-          {data.variants.map((v) => (
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <h3 className="text-lg font-bold text-slate-900">الـ variant الأصلي</h3>
+              <p className="text-sm text-slate-500">
+                {questions.length} سؤال · {convertible('essay').length} MCQ · {convertible('mcq').length} Essay
+              </p>
+            </div>
+            <a href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/quiz/${examId}`} target="_blank" rel="noreferrer" className="p-2.5 rounded-xl text-teal-700 hover:bg-teal-50" aria-label="تجربة" title="تجربة"><Eye className="w-4 h-4" /></a>
+            <button disabled className="p-2.5 rounded-xl text-slate-600 opacity-30 cursor-not-allowed" aria-label="تعديل" title="الأصلي بيتعدّل من صفحة الأسئلة"><Edit className="w-4 h-4" /></button>
+            <button disabled className="p-2.5 rounded-xl text-red-600 opacity-30 cursor-not-allowed" aria-label="مسح" title="الأصلي مينفعش يتمسح"><Trash2 className="w-4 h-4" /></button>
+          </div>
+          {data?.variants.map((v) => (
             <div key={v.id} className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 flex items-center gap-3">
               <div className="flex-1 min-w-0">
                 <h3 className="text-lg font-bold text-slate-900 truncate">{v.name}</h3>
@@ -120,13 +125,13 @@ export default function AdminVariants() {
 
       {draft && (
         <Modal
-          title={draft.id ? 'تعديل النسخة' : 'نسخة جديدة'}
+          title={draft.id ? 'تعديل الـ variant' : 'variant جديد'}
           onClose={() => !saving && setDraft(null)}
           maxWidth="max-w-2xl"
           footer={<button onClick={save} disabled={saving} className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold disabled:opacity-60">{saving ? 'بيتحفظ...' : `حفظ (${countOf(draft)} سؤال)`}</button>}
         >
           <div className="space-y-4">
-            <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="اسم النسخة" className={input} />
+            <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="اسم الـ variant" className={input} />
             <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100">
               {(['mcq', 'essay'] as const).map((m) => (
                 <button key={m} disabled={!convertible(m).length} onClick={() => m !== draft.mode && setDraft({ ...draft, mode: m, name: draft.name === MODE_LABEL[draft.mode] ? MODE_LABEL[m] : draft.name, question_ids: null, overrides: {} })} className={`${tab(draft.mode === m)} disabled:opacity-40`}>
