@@ -62,11 +62,27 @@ type Situation = keyof typeof SAY | 'idle'
 
 // numbers = pictures in src/assets/buddy
 const POSES: Record<Situation, number[]> = {
-  hello: [12], idle: [0, 2, 13, 14], think: [3, 8, 9], long: [7, 8],
-  correct: [4, 5], streak: [5, 2, 9], wrong: [6, 7], wrongAgain: [10, 11],
-  teaseRight: [9, 4], teaseWrong: [11, 13, 14], bye: [12], hush: [15], back: [0, 14], drag: [10, 11],
+  hello: [12, 16, 40], idle: [0, 2, 13, 14, 22, 29, 38], think: [3, 8, 9, 20, 24], long: [7, 8, 33],
+  correct: [4, 5, 17, 18, 21, 39], streak: [5, 2, 9, 17, 18, 19, 39], wrong: [6, 7, 26, 37], wrongAgain: [10, 11, 27, 37],
+  teaseRight: [9, 4, 17, 22], teaseWrong: [11, 13, 14, 25, 34], bye: [12, 40], hush: [15, 31, 32], back: [0, 14, 16, 34], drag: [10, 11, 26, 28],
 }
-const POSE_COUNT = 16
+const POSE_COUNT = 41
+
+// lines that always come with their own picture
+const OWN_POSE: Record<string, number> = {
+  'الله عليك! البهايم كلها فخورة بيك 🐄': 30,
+  'لسه بتفكر؟ أنا شعري شاب 👴': 35,
+  'البقرة بتعيط في العيادة دلوقتي 🐄💔': 36,
+  'إنت نمت ولا إيه؟ 😴': 33,
+  'استمر!! 🚀': 23,
+  'صح! خلينا نكمل! 🏃‍♂️': 23,
+  'امتياز جاي في السكة يا دكتور 😍': 19,
+  'كفاية بقى هتعين نفسك معيد! 🎓': 19,
+  'تاني؟! قلبي مش مستحمل 😭': 27,
+  'ياعم ابوس ايدك ركز بقى شوية!': 37,
+  'حاضر هسكت اهو': 32,
+  'بتخرسني يعني؟ ماااشي يا لمبي': 25,
+}
 
 // one motion per situation, played on the same element so he never blinks out
 const up = (y: number) => ({ transform: `translateY(${y}px)` })
@@ -108,7 +124,10 @@ interface Props {
   done: boolean // every question is solved
 }
 
-const line = (kind: keyof typeof SAY, id: number) => ({ text: pick(SAY[kind]), kind: kind as Situation, pose: pick(POSES[kind]), id })
+const line = (kind: keyof typeof SAY, id: number) => {
+  const text = pick(SAY[kind])
+  return { text, kind: kind as Situation, pose: OWN_POSE[text] ?? pick(POSES[kind]), id }
+}
 
 export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
   const [say, setSay] = useState<{ text: string; kind: Situation; pose: number; id: number } | null>(() => line('hello', 0))
@@ -183,8 +202,10 @@ export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
   const hush = (e: React.MouseEvent) => {
     if (state !== 'here' || (dragged.current && e.detail !== 0)) return
     setState('leaving')
+    setPeek(peek === 'peek' ? 'peek2' : 'peek')
     setSay(line('hush', Date.now()))
   }
+  const [peek, setPeek] = useState<'peek' | 'peek2'>('peek2')
   const comeBack = () => {
     setState('here')
     setSay(line('back', Date.now()))
@@ -238,7 +259,7 @@ export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
       <button onClick={comeBack} tabIndex={away ? 0 : -1} aria-label="رجّع دكتور البهايم"
         className={`fixed z-30 bottom-[5.5rem] right-0 w-16 h-16 ${slide} ${away ? '' : 'translate-x-[110%] opacity-0 pointer-events-none'}`}>
         <span className="bd-nod relative block w-full h-full drop-shadow-lg">
-          <img src={src('peek')} alt="" className="w-full h-full" />
+          <img src={src(peek)} alt="" className="w-full h-full" />
         </span>
       </button>
     </>
