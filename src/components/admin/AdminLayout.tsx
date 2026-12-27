@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { ExternalLink, FileSpreadsheet, Folder, LayoutDashboard, LogOut, Menu, Search, UserCog, X, ArrowRight } from 'lucide-react'
 import { Toaster } from './feedback'
 import { supabase } from '../../lib/supabase'
-import { adminLogout, cacheAdmin, getCurrentAdmin } from '../../lib/adminAuth'
+import { adminLogout, cacheAdmin, getCurrentAdmin, knownAdmin } from '../../lib/adminAuth'
 
 interface Props {
   title: string
@@ -19,8 +19,8 @@ export default function AdminLayout({ title, subtitle, actions, back, live, chil
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
-  const [ready, setReady] = useState(false)
-  const [user, setUser] = useState<{ name?: string; role?: string } | null>(null)
+  const [ready, setReady] = useState(() => !!knownAdmin)
+  const [user, setUser] = useState<{ name?: string; role?: string } | null>(() => knownAdmin)
   const [q, setQ] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -185,7 +185,7 @@ export default function AdminLayout({ title, subtitle, actions, back, live, chil
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="q-enter flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {(back || actions) && (
             <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
               {back ? (

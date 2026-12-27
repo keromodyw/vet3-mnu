@@ -79,7 +79,7 @@ export default function Quiz() {
   const [hint, setHint] = useState(false) // reminder about long press
   useEffect(() => {
     if (!hint) return
-    const t = window.setTimeout(() => setHint(false), 6000)
+    const t = window.setTimeout(() => setHint(false), 4000)
     return () => clearTimeout(t)
   }, [hint])
   const [lightbox, setLightbox] = useState<string | null>(null)

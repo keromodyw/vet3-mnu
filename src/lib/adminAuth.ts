@@ -21,7 +21,11 @@ export async function getCurrentAdmin(): Promise<AdminInfo | null> {
   return (row as AdminInfo | null) ?? null
 }
 
+// kept in memory so moving between admin pages doesn't blank the screen while we re-check
+export let knownAdmin: AdminInfo | null = null
+
 export function cacheAdmin(a: AdminInfo | null) {
+  knownAdmin = a
   try {
     if (a) { localStorage.setItem('admin_auth', 'true'); localStorage.setItem('admin_user', JSON.stringify(a)) }
     else { localStorage.removeItem('admin_auth'); localStorage.removeItem('admin_user') }
