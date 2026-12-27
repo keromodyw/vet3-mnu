@@ -22,13 +22,28 @@ export default function Explain({ ask, onClose }: { ask: Ask; onClose: () => voi
   const [drag, setDrag] = useState(0)
   const from = useRef<number | null>(null)
 
+  const [tries, setTries] = useState(0) // bumped by the retry button
+
   useEffect(() => {
     const stop = new AbortController()
-    fetch('/api/explain', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(ask), signal: stop.signal })
-      .then((r) => r.json()).then(setA)
-      .catch((e) => { if (e.name !== 'AbortError') setA({ error: 'مفيش اتصال.. جرب تاني' }) })
+    const load = async (again: boolean) => {
+      let res: Answer, busy = false
+      try {
+        const r = await fetch('/api/explain', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(ask), signal: stop.signal })
+        busy = r.status === 429
+        res = await r.json()
+      } catch {
+        res = { error: 'مفيش اتصال أو الرد اتأخر' }
+      }
+      if (stop.signal.aborted) return
+      // one quiet retry, unless the free limit is full
+      if (res.error && again && !busy) window.setTimeout(() => { if (!stop.signal.aborted) load(false) }, 1500)
+      else setA(res)
+    }
+    setA(null)
+    load(true)
     return () => stop.abort()
-  }, [ask])
+  }, [ask, tries])
 
   const release = () => { if (drag > 80) onClose(); else setDrag(0); from.current = null }
 
@@ -40,13 +55,18 @@ export default function Explain({ ask, onClose }: { ask: Ask; onClose: () => voi
           onPointerDown={(e) => { from.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId) }}
           onPointerMove={(e) => { if (from.current !== null) setDrag(Math.max(0, e.clientY - from.current)) }}
           onPointerUp={release} onPointerCancel={release}>
-          <img src={src(!a ? 24 : a.error ? 37 : 20)} alt="" draggable={false} className="absolute -top-[5.5rem] left-1/2 -translate-x-1/2 w-28 h-28 pointer-events-none drop-shadow-lg" />
+          <img src={src(!a ? 24 : a.error ? 37 : 20)} alt="" draggable={false} className="absolute -top-[5.5rem] left-1 w-28 h-28 pointer-events-none drop-shadow-lg" />
           <div className="w-12 h-1.5 rounded-full bg-slate-300 mx-auto mb-2" />
           <p className="font-bold text-emerald-800">دكتور البهايم بيشرح 👨‍⚕️</p>
         </div>
         <div className="overflow-y-auto overscroll-contain p-5 space-y-4 text-slate-800 leading-relaxed">
-          {!a && <p className="animate-pulse text-center py-8 text-slate-500">ثواني بفتح الكتاب... 📖</p>}
-          {a?.error && <p className="text-center text-red-600">{a.error}</p>}
+          {!a && <p className="animate-pulse text-center py-8 text-slate-500">ثواني بفتح الداتا... 📖</p>}
+          {a?.error && (
+            <div className="text-center py-4 space-y-3">
+              <p className="text-red-600">{a.error}</p>
+              <button onClick={() => setTries(tries + 1)} className="px-5 py-2 rounded-full bg-emerald-700 text-white font-bold">جرب تاني</button>
+            </div>
+          )}
           {a?.unclear && <p className="text-center font-bold py-6">الإجابة في الصورة، بصمجها يا معلم! 📸</p>}
           {a && !a.error && !a.unclear && (
             <>
@@ -60,7 +80,7 @@ export default function Explain({ ask, onClose }: { ask: Ask; onClose: () => voi
                   </table>
                 </div>
               ) : null}
-              {a.tip && <p className="p-3 rounded-xl bg-amber-50">💡 <b>تحفظها إزاي:</b> {a.tip}</p>}
+              {a.tip && <p className="p-3 rounded-xl bg-amber-50">💡 <b>تبصمجها إزاي:</b> {a.tip}</p>}
               {a.warning && <p className="p-3 rounded-xl bg-red-50 text-sm">⚠️ {a.warning}</p>}
               <p className="text-xs text-slate-400">شرح بالذكاء الاصطناعي وممكن يغلط.. راجع الداتا احتياطي.</p>
             </>

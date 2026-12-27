@@ -76,6 +76,12 @@ export default function Quiz() {
   const [finishOpen, setFinishOpen] = useState(false)
   const [exitOpen, setExitOpen] = useState(false)
   const [ask, setAsk] = useState<Ask | null>(null)
+  const [hint, setHint] = useState(false) // reminder about long press
+  useEffect(() => {
+    if (!hint) return
+    const t = window.setTimeout(() => setHint(false), 6000)
+    return () => clearTimeout(t)
+  }, [hint])
   const [lightbox, setLightbox] = useState<string | null>(null)
 
   useEffect(() => {
@@ -124,6 +130,7 @@ export default function Quiz() {
     }))
     setMode(m)
     setPhase('running')
+    setHint(m === 'instant') // the doctor only shows in this mode
   }
 
   const total = questions.length
@@ -437,6 +444,12 @@ export default function Quiz() {
         onExplain={() => setAsk(toAsk(q, answers[q.id] || '', qEssay ? evaluateEssayAnswer(answers[q.id] || '', q.option_a || '').isCorrect : answers[q.id] === q.correct_answer))} />}
       </div>
       {ask && <Explain ask={ask} onClose={() => setAsk(null)} />}
+      {hint && (
+        <button role="status" onClick={() => setHint(false)} dir="rtl"
+          className="fixed top-28 inset-x-4 z-40 mx-auto max-w-sm px-4 py-3 rounded-2xl bg-slate-900 text-white text-sm font-semibold text-center shadow-xl">
+          💡 لو محتاج تفسير أي سؤال، دوس دوسة طويلة على الدكتور!
+        </button>
+      )}
       {/* Header */}
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-lg border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 pt-3 pb-2">
