@@ -6,7 +6,8 @@ import { shuffleArray } from '../utils/helpers'
 import { isEssay } from '../lib/questionType'
 import { evaluateEssayAnswer, getFeedbackText } from '../lib/essayGrader'
 import { applyVariant, MODE_HINT, MODE_LABEL, type Variant } from '../lib/variants'
-import Buddy, { vibrate, type Reaction, type ReactionKind } from '../components/Buddy'
+import Buddy, { type Reaction, type ReactionKind } from '../components/Buddy'
+import { playSound } from '../lib/sounds'
 import { recordAttempt } from '../lib/analytics'
 
 type Key = 'A' | 'B' | 'C' | 'D'
@@ -150,7 +151,7 @@ export default function Quiz() {
 
   const react = (kind: ReactionKind) => {
     if (!q) return
-    vibrate(kind)
+    playSound(kind === 'correct' || kind === 'streak' ? kind : kind.startsWith('wrong') ? 'wrong' : 'tease')
     setReaction((r) => ({ qid: q.id, kind, n: (r?.n ?? 0) + 1 }))
   }
 

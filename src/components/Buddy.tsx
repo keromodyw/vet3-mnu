@@ -1,6 +1,8 @@
 // "دكتور البهايم": the little doctor who reacts while solving in instant mode
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { src } from '../lib/buddyImages'
+import { isMuted, setMuted } from '../lib/sounds'
+import { Volume2, VolumeX } from 'lucide-react'
 import { shuffleArray } from '../utils/helpers'
 
 export type ReactionKind = 'correct' | 'streak' | 'wrong' | 'wrongAgain' | 'teaseRight' | 'teaseWrong'
@@ -79,12 +81,6 @@ const MOVE: Record<Situation, Keyframe[]> = {
   wrong: no, wrongAgain: no, teaseRight: lean, teaseWrong: lean, bye: lean, hush: no, back: hop,
 }
 
-export function vibrate(kind: ReactionKind) {
-  // not supported on iPhone; the animations cover it there
-  const pattern = kind === 'correct' ? 40 : kind === 'streak' ? [30, 50, 30] : kind === 'wrong' || kind === 'wrongAgain' ? [180, 70, 180, 70, 300] : 25
-  navigator.vibrate?.(pattern)
-}
-
 // Christmas cap: all of December until the Egyptian Christmas (7 January)
 const festive = () => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 7) }
 
@@ -108,7 +104,7 @@ function Doctor({ pose }: { pose: number }) {
         <img key={i} src={src(i)} alt="" draggable={false} className="absolute inset-0 w-full h-full"
           style={{ opacity: i === pose ? 1 : 0, transition: i === pose ? 'opacity .18s ease-out' : 'opacity .2s ease-in .12s' }} />
       ))}
-      {festive() && <Cap x={50} y={18.1} w={43.1} />}
+      {festive() && <Cap x={50} y={24.5} w={43.1} />}
     </span>
   )
 }
@@ -116,7 +112,7 @@ function Doctor({ pose }: { pose: number }) {
 const CSS = `
 .bd-breathe{animation:bd-breathe 3.6s ease-in-out infinite;transform-origin:50% 100%}
 .bd-nod{animation:bd-nod 4.5s ease-in-out infinite}
-@keyframes bd-breathe{50%{transform:translateY(-2px) scale(1.018)}}
+@keyframes bd-breathe{50%{transform:scale(1.02)}}
 @keyframes bd-nod{0%,65%,100%{transform:translateX(0)}82%{transform:translateX(8px)}}
 @media (prefers-reduced-motion:reduce){.bd-breathe,.bd-nod{animation:none}}
 `
@@ -135,9 +131,6 @@ export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
   const [say, setSay] = useState<{ text: string; kind: Situation; pose: number; id: number } | null>(() => line('hello', 0))
   // tap him: he complains (leaving), then waits peeking from the side (away)
   const [state, setState] = useState<'here' | 'leaving' | 'away'>('here')
-
-  // new question: forget the old reaction (the greeting stays on the first one)
-  useEffect(() => { setSay((s) => (s?.id === 0 ? s : null)) }, [qid])
 
   useEffect(() => {
     if (state === 'here' && reaction && reaction.qid === qid) setSay(line(reaction.kind, reaction.n))
@@ -179,11 +172,17 @@ export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
   // bubble disappears by itself so it never stays over the answers
   useEffect(() => {
     if (!say) return
-    const t = window.setTimeout(() => setSay(null), 4500)
+    const t = window.setTimeout(() => setSay(null), 5000)
     return () => clearTimeout(t)
   }, [say])
 
-  const idlePose = useMemo(() => pick(POSES.idle), [qid])
+  const [idlePose, setIdlePose] = useState(() => pick(POSES.idle))
+  useEffect(() => {
+    const t = window.setInterval(() => setIdlePose(pick(POSES.idle)), 10000)
+    return () => clearInterval(t)
+  }, [])
+  const [muted, setMutedState] = useState(isMuted)
+  const toggleMute = () => { setMuted(!muted); setMutedState(!muted) }
   const pose = say?.pose ?? idlePose
   const away = state === 'away'
 
@@ -208,6 +207,10 @@ export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
             <span className="bd-breathe block w-full h-full drop-shadow-lg"><Doctor pose={pose} /></span>
           </span>
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-700 text-white whitespace-nowrap">دكتور البهايم</span>
+        </button>
+        <button onClick={toggleMute} tabIndex={away ? -1 : 0} aria-label={muted ? 'شغّل الصوت' : 'اقفل الصوت'}
+          className={`absolute bottom-0 right-[6.75rem] p-1.5 rounded-full bg-white border border-slate-200 shadow text-slate-600 ${away ? 'opacity-0' : 'pointer-events-auto'}`}>
+          {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
         </button>
         <p aria-live="polite" className={`mb-10 max-w-[13rem] px-3 py-2 rounded-2xl rounded-br-sm bg-white border-2 border-emerald-200 shadow-lg text-sm font-semibold text-slate-800 leading-relaxed origin-bottom-right transition-all duration-300 ease-out ${say && !away ? 'opacity-100 scale-100' : 'opacity-0 scale-75 translate-y-2'}`}>
           {lastText.current}
