@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { src } from '../lib/buddyImages'
 import { isEssay, type QuestionRow } from '../lib/questionType'
 
 export interface Ask { id: string; question: string; options: string[]; correct: string; chosen: string; note: string; image: boolean; right: boolean }
@@ -32,13 +33,14 @@ export default function Explain({ ask, onClose }: { ask: Ask; onClose: () => voi
   const release = () => { if (drag > 80) onClose(); else setDrag(0); from.current = null }
 
   return (
-    <div className="fixed inset-0 z-[65] bg-black/40 flex items-end justify-center" onClick={onClose}>
+    <div className="fixed inset-0 z-[65] bg-black/40 flex items-end justify-center select-none [-webkit-user-select:none] [-webkit-touch-callout:none]" onClick={onClose} onContextMenu={(e) => e.preventDefault()}>
       <style>{'@keyframes ex-up{from{transform:translateY(100%)}}'}</style>
-      <div dir="rtl" onClick={(e) => e.stopPropagation()} className="w-full max-w-2xl max-h-[85vh] flex flex-col bg-white rounded-t-3xl shadow-2xl" style={{ animation: 'ex-up .3s ease-out', transform: `translateY(${drag}px)` }}>
+      <div dir="rtl" onClick={(e) => e.stopPropagation()} className="relative w-full max-w-2xl max-h-[75vh] flex flex-col bg-white rounded-t-3xl shadow-2xl" style={{ animation: 'ex-up .3s ease-out', transform: `translateY(${drag}px)` }}>
         <div className="touch-none cursor-grab px-5 pt-3 pb-2 border-b border-slate-100"
           onPointerDown={(e) => { from.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId) }}
           onPointerMove={(e) => { if (from.current !== null) setDrag(Math.max(0, e.clientY - from.current)) }}
           onPointerUp={release} onPointerCancel={release}>
+          <img src={src(!a ? 24 : a.error ? 37 : 20)} alt="" draggable={false} className="absolute -top-[5.5rem] left-1/2 -translate-x-1/2 w-28 h-28 pointer-events-none drop-shadow-lg" />
           <div className="w-12 h-1.5 rounded-full bg-slate-300 mx-auto mb-2" />
           <p className="font-bold text-emerald-800">دكتور البهايم بيشرح 👨‍⚕️</p>
         </div>
@@ -60,7 +62,7 @@ export default function Explain({ ask, onClose }: { ask: Ask; onClose: () => voi
               ) : null}
               {a.tip && <p className="p-3 rounded-xl bg-amber-50">💡 <b>تحفظها إزاي:</b> {a.tip}</p>}
               {a.warning && <p className="p-3 rounded-xl bg-red-50 text-sm">⚠️ {a.warning}</p>}
-              <p className="text-xs text-slate-400">شرح بالذكاء الاصطناعي وممكن يغلط.. راجع كتابك.</p>
+              <p className="text-xs text-slate-400">شرح بالذكاء الاصطناعي وممكن يغلط.. راجع الداتا احتياطي.</p>
             </>
           )}
         </div>

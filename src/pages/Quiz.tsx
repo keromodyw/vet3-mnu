@@ -431,8 +431,11 @@ export default function Quiz() {
 
   return (
     <div className={`min-h-screen bg-slate-50 ${mode === 'instant' ? 'pb-60' : 'pb-28'}`}>
+      {/* hidden while he is at the top of the explanation */}
+      <div className={ask ? 'invisible' : ''}>
       {mode === 'instant' && <Buddy qid={q.id} reaction={reaction} answered={locked} typed={answers[q.id] || ''} done={allAnswered}
         onExplain={() => setAsk(toAsk(q, answers[q.id] || '', qEssay ? evaluateEssayAnswer(answers[q.id] || '', q.option_a || '').isCorrect : answers[q.id] === q.correct_answer))} />}
+      </div>
       {ask && <Explain ask={ask} onClose={() => setAsk(null)} />}
       {/* Header */}
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-lg border-b border-slate-200">

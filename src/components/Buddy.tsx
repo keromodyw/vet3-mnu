@@ -9,7 +9,7 @@ export interface Reaction { qid: string; kind: ReactionKind; n: number }
 const SAY: Record<ReactionKind | 'hello' | 'think' | 'long' | 'bye' | 'hush' | 'back' | 'drag' | 'cheat', string[]> = {
   correct: [
     'أحسنت! إجابة صحيحة!! 🎉', 'برافو عليك! صح 100%! 👍', 'يا سلام! فالح يا معلم! 🧠', 'تمام! كده صح! ✅',
-    'ماشي يا دكتور! برافوو! 👨‍⚕️', 'استمر!! 🚀', 'صح يا غالي! يلا اللي بعده! 💪', 'برافو! دي إجابة ممتازة! 🌟',
+    'ماشي يا دكتور! برافوو! 👨‍⚕️', 'استمر!! 🚀', 'صح يا غالي! يلا اللي بعده! 💪', 'برافو! دي إجابة ممتازة! 👏',
     'أحسنت! إجابة ذكية! 🤓', 'صح! خلينا نكمل! 🏃‍♂️', 'الله عليك! البهايم كلها فخورة بيك 🐄', 'ده إنت مذاكر من ورانا! 👀',
   ],
   streak: [
@@ -63,9 +63,9 @@ type Situation = keyof typeof SAY | 'idle'
 
 // numbers = pictures in src/assets/buddy
 const POSES: Record<Situation, number[]> = {
-  cheat: [25], hello: [12, 16, 40], idle: [0, 2, 13, 14, 22, 29, 38], think: [3, 8, 9, 20, 24], long: [7, 8, 33],
+  cheat: [25], hello: [12, 16, 40], idle: [0, 1, 12, 16, 22, 29, 38], think: [3, 8, 9, 20, 24], long: [7, 8, 33],
   correct: [4, 5, 17, 18, 21, 39], streak: [5, 2, 9, 17, 18, 19, 39], wrong: [6, 7, 26, 37], wrongAgain: [10, 11, 27, 37],
-  teaseRight: [9, 4, 17, 22], teaseWrong: [11, 13, 14, 25, 34], bye: [12, 40], hush: [15, 31, 32], back: [0, 14, 16, 34], drag: [10, 11, 26, 28],
+  teaseRight: [9, 4, 17, 22], teaseWrong: [11, 13, 25, 34, 37], bye: [12, 40], hush: [15, 31, 32], back: [0, 16, 34, 40], drag: [10, 11, 26, 28],
 }
 const POSE_COUNT = 41
 
@@ -110,6 +110,8 @@ function Doctor({ pose }: { pose: number }) {
 }
 
 const CSS = `
+.bd-nosel,.bd-nosel *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bd-nosel img{pointer-events:none;-webkit-user-drag:none}
 .bd-breathe{animation:bd-breathe 3.6s ease-in-out infinite;transform-origin:50% 100%}
 .bd-nod{animation:bd-nod 8s ease-in-out infinite}
 @keyframes bd-breathe{50%{transform:scale(1.02)}}
@@ -254,7 +256,7 @@ export default function Buddy({ qid, reaction, answered, typed, done, onExplain 
   return (
     <>
       <style>{CSS}</style>
-      <div className="fixed z-30 bottom-[5.5rem] right-2 pointer-events-none" dir="rtl"
+      <div className="bd-nosel fixed z-30 bottom-[5.5rem] right-2 pointer-events-none" dir="rtl" onContextMenu={(e) => e.preventDefault()}
         style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}>
         <button onClick={hush} tabIndex={away ? -1 : 0} aria-label="دكتور البهايم"
           onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} onContextMenu={(e) => e.preventDefault()}
