@@ -7,6 +7,7 @@ import { isEssay } from '../lib/questionType'
 import { evaluateEssayAnswer, getFeedbackText } from '../lib/essayGrader'
 import { applyVariant, MODE_HINT, MODE_LABEL, type Variant } from '../lib/variants'
 import Buddy, { type Reaction, type ReactionKind } from '../components/Buddy'
+import Explain, { toAsk, type Ask } from '../components/Explain'
 import { recordAttempt } from '../lib/analytics'
 
 type Key = 'A' | 'B' | 'C' | 'D'
@@ -74,6 +75,7 @@ export default function Quiz() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [finishOpen, setFinishOpen] = useState(false)
   const [exitOpen, setExitOpen] = useState(false)
+  const [ask, setAsk] = useState<Ask | null>(null)
   const [lightbox, setLightbox] = useState<string | null>(null)
 
   useEffect(() => {
@@ -429,7 +431,9 @@ export default function Quiz() {
 
   return (
     <div className={`min-h-screen bg-slate-50 ${mode === 'instant' ? 'pb-60' : 'pb-28'}`}>
-      {mode === 'instant' && <Buddy qid={q.id} reaction={reaction} answered={locked} typed={answers[q.id] || ''} done={allAnswered} />}
+      {mode === 'instant' && <Buddy qid={q.id} reaction={reaction} answered={locked} typed={answers[q.id] || ''} done={allAnswered}
+        onExplain={() => setAsk(toAsk(q, answers[q.id] || '', qEssay ? evaluateEssayAnswer(answers[q.id] || '', q.option_a || '').isCorrect : answers[q.id] === q.correct_answer))} />}
+      {ask && <Explain ask={ask} onClose={() => setAsk(null)} />}
       {/* Header */}
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-lg border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 pt-3 pb-2">

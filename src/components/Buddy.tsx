@@ -6,7 +6,7 @@ import { shuffleArray } from '../utils/helpers'
 export type ReactionKind = 'correct' | 'streak' | 'wrong' | 'wrongAgain' | 'teaseRight' | 'teaseWrong'
 export interface Reaction { qid: string; kind: ReactionKind; n: number }
 
-const SAY: Record<ReactionKind | 'hello' | 'think' | 'long' | 'bye' | 'hush' | 'back' | 'drag', string[]> = {
+const SAY: Record<ReactionKind | 'hello' | 'think' | 'long' | 'bye' | 'hush' | 'back' | 'drag' | 'cheat', string[]> = {
   correct: [
     'أحسنت! إجابة صحيحة!! 🎉', 'برافو عليك! صح 100%! 👍', 'يا سلام! فالح يا معلم! 🧠', 'تمام! كده صح! ✅',
     'ماشي يا دكتور! برافوو! 👨‍⚕️', 'استمر!! 🚀', 'صح يا غالي! يلا اللي بعده! 💪', 'برافو! دي إجابة ممتازة! 🌟',
@@ -36,6 +36,7 @@ const SAY: Record<ReactionKind | 'hello' | 'think' | 'long' | 'bye' | 'hush' | '
     'ما تخليش الندم يضايقك .. استمر! 💪', 'أيوة كده.. تعيش و تاخد غيرها! 👍', 'أنت راجل .. ما ترجعش في كلامك! 🦁',
     'خلينا نكمل .. مش وقت التغيير! ⏰',
   ],
+  cheat: ['جاوب الأول يا نصاب 😏'],
   hello: ['ازيك ياعم، ركز بقى كدة و متكسفناش 😎'],
   bye: ['باااااي! 👋'],
   hush: ['حاضر هسكت اهو', 'بتخرسني يعني؟ ماااشي يا لمبي'],
@@ -62,7 +63,7 @@ type Situation = keyof typeof SAY | 'idle'
 
 // numbers = pictures in src/assets/buddy
 const POSES: Record<Situation, number[]> = {
-  hello: [12, 16, 40], idle: [0, 2, 13, 14, 22, 29, 38], think: [3, 8, 9, 20, 24], long: [7, 8, 33],
+  cheat: [25], hello: [12, 16, 40], idle: [0, 2, 13, 14, 22, 29, 38], think: [3, 8, 9, 20, 24], long: [7, 8, 33],
   correct: [4, 5, 17, 18, 21, 39], streak: [5, 2, 9, 17, 18, 19, 39], wrong: [6, 7, 26, 37], wrongAgain: [10, 11, 27, 37],
   teaseRight: [9, 4, 17, 22], teaseWrong: [11, 13, 14, 25, 34], bye: [12, 40], hush: [15, 31, 32], back: [0, 14, 16, 34], drag: [10, 11, 26, 28],
 }
@@ -92,7 +93,7 @@ const hop = [up(0), up(-12), up(0), up(-5), up(0)]
 const lean = [turn(0), turn(-6), turn(5), turn(-2), turn(0)]
 const no = [sway(0), sway(-5), sway(4), sway(-3), sway(2), sway(0)]
 const MOVE: Record<Situation, Keyframe[]> = {
-  hello: lean, idle: [], think: lean, long: lean, correct: hop, streak: hop,
+  cheat: no, hello: lean, idle: [], think: lean, long: lean, correct: hop, streak: hop,
   wrong: no, wrongAgain: no, teaseRight: lean, teaseWrong: lean, bye: lean, hush: no, back: hop, drag: lean,
 }
 
@@ -122,6 +123,7 @@ interface Props {
   answered: boolean
   typed: string // essay text: typing restarts the thinking timer
   done: boolean // every question is solved
+  onExplain: () => void // long press
 }
 
 const line = (kind: keyof typeof SAY, id: number) => {
@@ -129,7 +131,7 @@ const line = (kind: keyof typeof SAY, id: number) => {
   return { text, kind: kind as Situation, pose: OWN_POSE[text] ?? pick(POSES[kind]), id }
 }
 
-export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
+export default function Buddy({ qid, reaction, answered, typed, done, onExplain }: Props) {
   const [say, setSay] = useState<{ text: string; kind: Situation; pose: number; id: number } | null>(() => line('hello', 0))
   // tap him: he complains (leaving), then waits peeking from the side (away)
   const [state, setState] = useState<'here' | 'leaving' | 'away'>('here')
@@ -167,11 +169,22 @@ export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
   const drag = useRef<{ px: number; py: number; x: number; y: number; box: DOMRect } | null>(null)
   const dragged = useRef(false)
 
+  const hold = useRef(0)
+  const stopHold = () => clearTimeout(hold.current)
+  useEffect(() => stopHold, [qid])
+
   const dragStart = (e: React.PointerEvent<HTMLButtonElement>) => {
     dragged.current = false
     if (state !== 'here' || !e.isPrimary || e.button !== 0) return
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y, box: e.currentTarget.getBoundingClientRect() }
+    stopHold()
+    hold.current = window.setTimeout(() => {
+      dragged.current = true // so releasing doesn't hush him
+      drag.current = null
+      if (answered) onExplain()
+      else setSay(line('cheat', Date.now()))
+    }, 500)
   }
   const dragMove = (e: React.PointerEvent) => {
     const d = drag.current
@@ -180,6 +193,7 @@ export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
     if (!dragged.current) {
       if (Math.hypot(dx, dy) < 8) return // finger wobble, still a tap
       dragged.current = true
+      stopHold()
       setSay(line('drag', Date.now()))
     }
     const { clientWidth: vw, clientHeight: vh } = document.documentElement
@@ -190,7 +204,7 @@ export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
     const right = left + d.box.width / 2 < vw / 2
     setBubble({ right, width: Math.min(208, (right ? vw - left - d.box.width : left) - 8) })
   }
-  const dragEnd = () => { drag.current = null }
+  const dragEnd = () => { stopHold(); drag.current = null }
 
   // screen rotated or resized: go back to the corner so he is never off screen
   useEffect(() => {
@@ -243,7 +257,7 @@ export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
       <div className="fixed z-30 bottom-[5.5rem] right-2 pointer-events-none" dir="rtl"
         style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}>
         <button onClick={hush} tabIndex={away ? -1 : 0} aria-label="دكتور البهايم"
-          onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}
+          onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} onContextMenu={(e) => e.preventDefault()}
           className={`flex flex-col items-center touch-none select-none cursor-grab active:cursor-grabbing [-webkit-touch-callout:none] ${slide} ${away ? 'translate-x-[130%] opacity-0' : 'pointer-events-auto'}`}>
           <span ref={moveRef} className="block w-[6.5rem] h-[6.5rem]">
             <span className="bd-breathe block w-full h-full drop-shadow-lg"><Doctor pose={pose} /></span>

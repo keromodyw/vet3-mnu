@@ -1,3 +1,4 @@
+import Explain, { toAsk, type Ask } from '../components/Explain'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { CheckCircle2, XCircle, Home, RotateCcw, Clock } from 'lucide-react'
@@ -9,6 +10,7 @@ export default function Results() {
   const navigate = useNavigate()
   const { result, questions } = location.state || {}
   // by default only the questions the student got wrong; one tap shows everything
+  const [ask, setAsk] = useState<Ask | null>(null)
   const [view, setView] = useState<'wrong' | 'all'>('wrong')
 
   if (!result) {
@@ -193,6 +195,8 @@ export default function Results() {
                       </div>
                       )}
                       
+                      <button onClick={() => setAsk(toAsk(q, (isEssay(q) ? answer?.userText : answer?.userAnswer) || '', !!answer?.isCorrect))}
+                        className="mt-3 px-4 py-2 rounded-full bg-emerald-700 text-white text-sm font-bold">👨‍⚕️ اسأل دكتور البهايم</button>
                       {q.explanation && (
                         <div className="mt-4 p-4 rounded-xl bg-blue-50 border border-blue-200">
                           <p className="text-sm font-semibold text-blue-900 mb-1">شرح الإجابة:</p>
@@ -207,6 +211,7 @@ export default function Results() {
           </div>
         </div>
       </main>
+      {ask && <Explain ask={ask} onClose={() => setAsk(null)} />}
     </div>
   )
 }
