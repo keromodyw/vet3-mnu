@@ -1,14 +1,12 @@
 // "دكتور البهايم": the little doctor who reacts while solving in instant mode
 import { useEffect, useRef, useState } from 'react'
 import { src } from '../lib/buddyImages'
-import { isMuted, setMuted } from '../lib/sounds'
-import { Volume2, VolumeX } from 'lucide-react'
 import { shuffleArray } from '../utils/helpers'
 
 export type ReactionKind = 'correct' | 'streak' | 'wrong' | 'wrongAgain' | 'teaseRight' | 'teaseWrong'
 export interface Reaction { qid: string; kind: ReactionKind; n: number }
 
-const SAY: Record<ReactionKind | 'hello' | 'think' | 'long' | 'bye' | 'hush' | 'back', string[]> = {
+const SAY: Record<ReactionKind | 'hello' | 'think' | 'long' | 'bye' | 'hush' | 'back' | 'drag', string[]> = {
   correct: [
     'أحسنت! إجابة صحيحة!! 🎉', 'برافو عليك! صح 100%! 👍', 'يا سلام! فالح يا معلم! 🧠', 'تمام! كده صح! ✅',
     'ماشي يا دكتور! برافوو! 👨‍⚕️', 'استمر!! 🚀', 'صح يا غالي! يلا اللي بعده! 💪', 'برافو! دي إجابة ممتازة! 🌟',
@@ -40,7 +38,8 @@ const SAY: Record<ReactionKind | 'hello' | 'think' | 'long' | 'bye' | 'hush' | '
   ],
   hello: ['ازيك ياعم، ركز بقى كدة و متكسفناش 😎'],
   bye: ['باااااي! 👋'],
-  hush: ['حاضر هسكت اهو'],
+  hush: ['حاضر هسكت اهو', 'بتخرسني يعني؟ ماااشي يا لمبي'],
+  drag: ['بتعمل ايه يا مجنون؟!'],
   back: ['أهلاً ياسيدي، اتفضل خلصنا بقى'],
   think: [
     'خد نفسك.. إنت عارفها 😌', 'اقرا السؤال تاني براحة 👀', 'استبعد اللي مستحيل الأول 🕵️', 'أول إحساس غالبًا بيكون صح 😉',
@@ -65,7 +64,7 @@ type Situation = keyof typeof SAY | 'idle'
 const POSES: Record<Situation, number[]> = {
   hello: [12], idle: [0, 2, 13, 14], think: [3, 8, 9], long: [7, 8],
   correct: [4, 5], streak: [5, 2, 9], wrong: [6, 7], wrongAgain: [10, 11],
-  teaseRight: [9, 4], teaseWrong: [11, 13, 14], bye: [12], hush: [15], back: [0, 14],
+  teaseRight: [9, 4], teaseWrong: [11, 13, 14], bye: [12], hush: [15], back: [0, 14], drag: [10, 11],
 }
 const POSE_COUNT = 16
 
@@ -78,22 +77,7 @@ const lean = [turn(0), turn(-6), turn(5), turn(-2), turn(0)]
 const no = [sway(0), sway(-5), sway(4), sway(-3), sway(2), sway(0)]
 const MOVE: Record<Situation, Keyframe[]> = {
   hello: lean, idle: [], think: lean, long: lean, correct: hop, streak: hop,
-  wrong: no, wrongAgain: no, teaseRight: lean, teaseWrong: lean, bye: lean, hush: no, back: hop,
-}
-
-// Christmas cap: all of December until the Egyptian Christmas (7 January)
-const festive = () => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 7) }
-
-function Cap({ x, y, w, tilt = 0 }: { x: number; y: number; w: number; tilt?: number }) {
-  return (
-    <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full overflow-visible" aria-hidden="true">
-      <g transform={`translate(${x} ${y}) rotate(${tilt}) scale(${w / 56})`}>
-        <path d="M-26 9 Q-12 -24 12 -15 Q31 -8 33 14 Q22 0 24 9Z" fill="#dc2626" />
-        <rect x="-30" y="4" width="60" height="10" rx="5" fill="#fff" stroke="#cbd5e1" />
-        <circle cx="33" cy="16" r="7" fill="#fff" stroke="#cbd5e1" />
-      </g>
-    </svg>
-  )
+  wrong: no, wrongAgain: no, teaseRight: lean, teaseWrong: lean, bye: lean, hush: no, back: hop, drag: lean,
 }
 
 // all poses are stacked and cross-faded, like one character changing expression
@@ -104,16 +88,15 @@ function Doctor({ pose }: { pose: number }) {
         <img key={i} src={src(i)} alt="" draggable={false} className="absolute inset-0 w-full h-full"
           style={{ opacity: i === pose ? 1 : 0, transition: i === pose ? 'opacity .18s ease-out' : 'opacity .2s ease-in .12s' }} />
       ))}
-      {festive() && <Cap x={50} y={24.5} w={43.1} />}
     </span>
   )
 }
 
 const CSS = `
 .bd-breathe{animation:bd-breathe 3.6s ease-in-out infinite;transform-origin:50% 100%}
-.bd-nod{animation:bd-nod 4.5s ease-in-out infinite}
+.bd-nod{animation:bd-nod 8s ease-in-out infinite}
 @keyframes bd-breathe{50%{transform:scale(1.02)}}
-@keyframes bd-nod{0%,65%,100%{transform:translateX(0)}82%{transform:translateX(8px)}}
+@keyframes bd-nod{0%,65%,100%{transform:translateX(0)}82%{transform:translateX(3px)}}
 @media (prefers-reduced-motion:reduce){.bd-breathe,.bd-nod{animation:none}}
 `
 
@@ -159,8 +142,46 @@ export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
     return () => clearTimeout(t)
   }, [state])
 
-  const hush = () => {
-    if (state !== 'here') return
+  // drag him anywhere on screen; a tap without moving still hushes him
+  const [pos, setPos] = useState({ x: 0, y: 0 })
+  const [bubble, setBubble] = useState({ right: false, width: 208 }) // which side has room
+  const drag = useRef<{ px: number; py: number; x: number; y: number; box: DOMRect } | null>(null)
+  const dragged = useRef(false)
+
+  const dragStart = (e: React.PointerEvent<HTMLButtonElement>) => {
+    dragged.current = false
+    if (state !== 'here' || !e.isPrimary || e.button !== 0) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y, box: e.currentTarget.getBoundingClientRect() }
+  }
+  const dragMove = (e: React.PointerEvent) => {
+    const d = drag.current
+    if (!d) return
+    let dx = e.clientX - d.px, dy = e.clientY - d.py
+    if (!dragged.current) {
+      if (Math.hypot(dx, dy) < 8) return // finger wobble, still a tap
+      dragged.current = true
+      setSay(line('drag', Date.now()))
+    }
+    const { clientWidth: vw, clientHeight: vh } = document.documentElement
+    dx = Math.max(-d.box.left, Math.min(vw - d.box.right, dx))
+    dy = Math.max(-d.box.top, Math.min(vh - d.box.bottom, dy))
+    setPos({ x: d.x + dx, y: d.y + dy })
+    const left = d.box.left + dx
+    const right = left + d.box.width / 2 < vw / 2
+    setBubble({ right, width: Math.min(208, (right ? vw - left - d.box.width : left) - 8) })
+  }
+  const dragEnd = () => { drag.current = null }
+
+  // screen rotated or resized: go back to the corner so he is never off screen
+  useEffect(() => {
+    const reset = () => { setPos({ x: 0, y: 0 }); setBubble({ right: false, width: 208 }) }
+    window.addEventListener('resize', reset)
+    return () => window.removeEventListener('resize', reset)
+  }, [])
+
+  const hush = (e: React.MouseEvent) => {
+    if (state !== 'here' || (dragged.current && e.detail !== 0)) return
     setState('leaving')
     setSay(line('hush', Date.now()))
   }
@@ -181,8 +202,6 @@ export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
     const t = window.setInterval(() => setIdlePose(pick(POSES.idle)), 10000)
     return () => clearInterval(t)
   }, [])
-  const [muted, setMutedState] = useState(isMuted)
-  const toggleMute = () => { setMuted(!muted); setMutedState(!muted) }
   const pose = say?.pose ?? idlePose
   const away = state === 'away'
 
@@ -200,28 +219,26 @@ export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
   return (
     <>
       <style>{CSS}</style>
-      <div className="fixed z-30 bottom-[5.5rem] right-2 flex items-end gap-1 pointer-events-none" dir="rtl">
+      <div className="fixed z-30 bottom-[5.5rem] right-2 pointer-events-none" dir="rtl"
+        style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}>
         <button onClick={hush} tabIndex={away ? -1 : 0} aria-label="دكتور البهايم"
-          className={`flex flex-col items-center shrink-0 ${slide} ${away ? 'translate-x-[130%] opacity-0' : 'pointer-events-auto'}`}>
+          onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}
+          className={`flex flex-col items-center touch-none select-none cursor-grab active:cursor-grabbing [-webkit-touch-callout:none] ${slide} ${away ? 'translate-x-[130%] opacity-0' : 'pointer-events-auto'}`}>
           <span ref={moveRef} className="block w-[6.5rem] h-[6.5rem]">
             <span className="bd-breathe block w-full h-full drop-shadow-lg"><Doctor pose={pose} /></span>
           </span>
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-700 text-white whitespace-nowrap">دكتور البهايم</span>
         </button>
-        <button onClick={toggleMute} tabIndex={away ? -1 : 0} aria-label={muted ? 'شغّل الصوت' : 'اقفل الصوت'}
-          className={`absolute bottom-0 right-[6.75rem] p-1.5 rounded-full bg-white border border-slate-200 shadow text-slate-600 ${away ? 'opacity-0' : 'pointer-events-auto'}`}>
-          {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-        </button>
-        <p aria-live="polite" className={`mb-10 max-w-[13rem] px-3 py-2 rounded-2xl rounded-br-sm bg-white border-2 border-emerald-200 shadow-lg text-sm font-semibold text-slate-800 leading-relaxed origin-bottom-right transition-all duration-300 ease-out ${say && !away ? 'opacity-100 scale-100' : 'opacity-0 scale-75 translate-y-2'}`}>
+        <p aria-live="polite" style={{ maxWidth: bubble.width }}
+          className={`absolute bottom-10 w-max px-3 py-2 rounded-2xl bg-white border-2 border-emerald-200 shadow-lg text-sm font-semibold text-slate-800 leading-relaxed transition-[opacity,transform] duration-300 ease-out ${bubble.right ? 'left-full rounded-bl-sm origin-bottom-left' : 'right-full rounded-br-sm origin-bottom-right'} ${say && !away ? 'opacity-100 scale-100' : 'opacity-0 scale-75 translate-y-2'}`}>
           {lastText.current}
         </p>
       </div>
 
       <button onClick={comeBack} tabIndex={away ? 0 : -1} aria-label="رجّع دكتور البهايم"
-        className={`fixed z-30 bottom-[5.5rem] right-0 w-24 h-24 ${slide} ${away ? '' : 'translate-x-[110%] opacity-0 pointer-events-none'}`}>
+        className={`fixed z-30 bottom-[5.5rem] right-0 w-16 h-16 ${slide} ${away ? '' : 'translate-x-[110%] opacity-0 pointer-events-none'}`}>
         <span className="bd-nod relative block w-full h-full drop-shadow-lg">
           <img src={src('peek')} alt="" className="w-full h-full" />
-          {festive() && <Cap x={56} y={2} w={52} tilt={-25} />}
         </span>
       </button>
     </>

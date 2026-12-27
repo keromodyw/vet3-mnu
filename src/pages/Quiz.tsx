@@ -7,7 +7,6 @@ import { isEssay } from '../lib/questionType'
 import { evaluateEssayAnswer, getFeedbackText } from '../lib/essayGrader'
 import { applyVariant, MODE_HINT, MODE_LABEL, type Variant } from '../lib/variants'
 import Buddy, { type Reaction, type ReactionKind } from '../components/Buddy'
-import { playSound } from '../lib/sounds'
 import { recordAttempt } from '../lib/analytics'
 
 type Key = 'A' | 'B' | 'C' | 'D'
@@ -151,14 +150,16 @@ export default function Quiz() {
 
   const react = (kind: ReactionKind) => {
     if (!q) return
-    playSound(kind === 'correct' || kind === 'streak' ? kind : kind.startsWith('wrong') ? 'wrong' : 'tease')
     setReaction((r) => ({ qid: q.id, kind, n: (r?.n ?? 0) + 1 }))
   }
 
   const reactToAnswer = (good: boolean) => {
     streak.current = good ? Math.max(streak.current, 0) + 1 : Math.min(streak.current, 0) - 1
     react(good ? (streak.current >= 3 ? 'streak' : 'correct') : streak.current <= -2 ? 'wrongAgain' : 'wrong')
-    if (!good) cardRef.current?.animate([0, -12, 12, -10, 10, -5, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 450 })
+    if (!good) {
+      cardRef.current?.animate([0, -12, 12, -10, 10, -5, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 450 })
+      try { navigator.vibrate?.([250, 80, 350]) } catch { /* unsupported (iPhone) */ }
+    }
   }
 
   // tapping again after the answer is locked
