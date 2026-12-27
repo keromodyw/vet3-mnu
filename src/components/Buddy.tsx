@@ -1,5 +1,6 @@
 // "دكتور البهايم": the little doctor who reacts while solving in instant mode
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { src } from '../lib/buddyImages'
 import { shuffleArray } from '../utils/helpers'
 
 export type ReactionKind = 'correct' | 'streak' | 'wrong' | 'wrongAgain' | 'teaseRight' | 'teaseWrong'
@@ -61,18 +62,21 @@ type Situation = keyof typeof SAY | 'idle'
 // numbers = pictures in src/assets/buddy
 const POSES: Record<Situation, number[]> = {
   hello: [12], idle: [0, 2, 13, 14], think: [3, 8, 9], long: [7, 8],
-  correct: [4, 5], streak: [5, 2, 9], wrong: [6, 7, 1], wrongAgain: [10, 11],
+  correct: [4, 5], streak: [5, 2, 9], wrong: [6, 7], wrongAgain: [10, 11],
   teaseRight: [9, 4], teaseWrong: [11, 13, 14], bye: [12], hush: [15], back: [0, 14],
 }
-// where the hair is in each picture, for the cap: [centre x, top y, width] in %
-const HAIR = [[49,1,56],[49,1,55],[47,1,54],[39,1,55],[54,1,56],[45,11,55],[32,2,62],[47,1,62],[57,18,49],[39,7,54],[45,1,59],[44,1,58],[58,1,55],[60,1,54],[52,1,52],[46,2,55]]
-const FILES = import.meta.glob('../assets/buddy/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
-const src = (i: number | 'peek') => FILES[`../assets/buddy/${i}.webp`]
+const POSE_COUNT = 16
 
-const ANIM: Record<Situation, string> = {
-  hello: 'bd-tilt', idle: 'bd-float', think: 'bd-tilt', long: 'bd-tilt', correct: 'bd-jump', streak: 'bd-spin',
-  wrong: 'bd-shake', wrongAgain: 'bd-shake', teaseRight: 'bd-tilt', teaseWrong: 'bd-tilt', bye: 'bd-tilt',
-  hush: 'bd-shake', back: 'bd-jump',
+// one motion per situation, played on the same element so he never blinks out
+const up = (y: number) => ({ transform: `translateY(${y}px)` })
+const turn = (d: number) => ({ transform: `rotate(${d}deg)` })
+const sway = (x: number) => ({ transform: `translateX(${x}px)` })
+const hop = [up(0), up(-12), up(0), up(-5), up(0)]
+const lean = [turn(0), turn(-6), turn(5), turn(-2), turn(0)]
+const no = [sway(0), sway(-5), sway(4), sway(-3), sway(2), sway(0)]
+const MOVE: Record<Situation, Keyframe[]> = {
+  hello: lean, idle: [], think: lean, long: lean, correct: hop, streak: hop,
+  wrong: no, wrongAgain: no, teaseRight: lean, teaseWrong: lean, bye: lean, hush: no, back: hop,
 }
 
 export function vibrate(kind: ReactionKind) {
@@ -96,35 +100,25 @@ function Cap({ x, y, w, tilt = 0 }: { x: number; y: number; w: number; tilt?: nu
   )
 }
 
+// all poses are stacked and cross-faded, like one character changing expression
 function Doctor({ pose }: { pose: number }) {
-  const [x, y, w] = HAIR[pose]
   return (
     <span className="relative block w-full h-full">
-      <img src={src(pose)} alt="" className="w-full h-full" />
-      {festive() && <Cap x={x} y={y} w={w} />}
+      {Array.from({ length: POSE_COUNT }, (_, i) => (
+        <img key={i} src={src(i)} alt="" draggable={false} className="absolute inset-0 w-full h-full"
+          style={{ opacity: i === pose ? 1 : 0, transition: i === pose ? 'opacity .18s ease-out' : 'opacity .2s ease-in .12s' }} />
+      ))}
+      {festive() && <Cap x={50} y={18.1} w={43.1} />}
     </span>
   )
 }
 
 const CSS = `
-.bd-float{animation:bd-float 3s ease-in-out infinite}
-.bd-tilt{animation:bd-tilt 1.6s ease-in-out infinite}
-.bd-jump{animation:bd-jump .5s ease-out 3}
-.bd-spin{animation:bd-spin .9s ease-in-out 2}
-.bd-shake{animation:bd-shake .35s linear 4}
-.bd-pop{animation:bd-pop .3s cubic-bezier(.3,1.6,.5,1)}
-.bd-tear{animation:bd-tear 1s ease-in infinite}
-@keyframes bd-peek{from{transform:translateX(100%)}}
-@keyframes bd-nod{0%,70%,100%{transform:translateX(0)}85%{transform:translateX(10px)}}
-.bd-peek{animation:bd-peek .45s ease-out, bd-nod 4s ease-in-out 1s infinite}
-@keyframes bd-float{50%{transform:translateY(-4px)}}
-@keyframes bd-tilt{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
-@keyframes bd-jump{40%{transform:translateY(-18px) scale(1.1)}}
-@keyframes bd-spin{50%{transform:translateY(-16px) rotate(180deg) scale(1.15)}100%{transform:rotate(360deg)}}
-@keyframes bd-shake{25%{transform:translateX(-6px) rotate(-6deg)}75%{transform:translateX(6px) rotate(6deg)}}
-@keyframes bd-pop{from{opacity:0;transform:scale(.6)}}
-@keyframes bd-tear{to{transform:translateY(16px);opacity:0}}
-@media (prefers-reduced-motion:reduce){[class*="bd-"]{animation:none!important}}
+.bd-breathe{animation:bd-breathe 3.6s ease-in-out infinite;transform-origin:50% 100%}
+.bd-nod{animation:bd-nod 4.5s ease-in-out infinite}
+@keyframes bd-breathe{50%{transform:translateY(-2px) scale(1.018)}}
+@keyframes bd-nod{0%,65%,100%{transform:translateX(0)}82%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){.bd-breathe,.bd-nod{animation:none}}
 `
 
 interface Props {
@@ -190,33 +184,43 @@ export default function Buddy({ qid, reaction, answered, typed, done }: Props) {
   }, [say])
 
   const idlePose = useMemo(() => pick(POSES.idle), [qid])
-  const kind = say?.kind ?? 'idle'
-  useEffect(() => { Object.values(FILES).forEach((u) => { new Image().src = u }) }, []) // preload
-  if (state === 'away') {
-    const [x, y, w] = [56, 2, 52] // cap position on the peeking picture
-    return (
-      <button onClick={comeBack} className="fixed z-30 bottom-[5.5rem] right-0 w-24 h-24" aria-label="رجّع دكتور البهايم">
-        <style>{CSS}</style>
-        <span className="bd-peek relative block w-full h-full drop-shadow-lg">
+  const pose = say?.pose ?? idlePose
+  const away = state === 'away'
+
+  const moveRef = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!say || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    moveRef.current?.animate(MOVE[say.kind], { duration: say.kind === 'idle' ? 0 : 800, easing: 'ease-in-out' })
+  }, [say?.id])
+
+  // keeps the words in the bubble while it fades out
+  const lastText = useRef('')
+  if (say) lastText.current = say.text
+
+  const slide = 'transition-[transform,opacity] duration-500 ease-[cubic-bezier(.34,1.2,.64,1)]'
+  return (
+    <>
+      <style>{CSS}</style>
+      <div className="fixed z-30 bottom-[5.5rem] right-2 flex items-end gap-1 pointer-events-none" dir="rtl">
+        <button onClick={hush} tabIndex={away ? -1 : 0} aria-label="دكتور البهايم"
+          className={`flex flex-col items-center shrink-0 ${slide} ${away ? 'translate-x-[130%] opacity-0' : 'pointer-events-auto'}`}>
+          <span ref={moveRef} className="block w-[6.5rem] h-[6.5rem]">
+            <span className="bd-breathe block w-full h-full drop-shadow-lg"><Doctor pose={pose} /></span>
+          </span>
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-700 text-white whitespace-nowrap">دكتور البهايم</span>
+        </button>
+        <p aria-live="polite" className={`mb-10 max-w-[13rem] px-3 py-2 rounded-2xl rounded-br-sm bg-white border-2 border-emerald-200 shadow-lg text-sm font-semibold text-slate-800 leading-relaxed origin-bottom-right transition-all duration-300 ease-out ${say && !away ? 'opacity-100 scale-100' : 'opacity-0 scale-75 translate-y-2'}`}>
+          {lastText.current}
+        </p>
+      </div>
+
+      <button onClick={comeBack} tabIndex={away ? 0 : -1} aria-label="رجّع دكتور البهايم"
+        className={`fixed z-30 bottom-[5.5rem] right-0 w-24 h-24 ${slide} ${away ? '' : 'translate-x-[110%] opacity-0 pointer-events-none'}`}>
+        <span className="bd-nod relative block w-full h-full drop-shadow-lg">
           <img src={src('peek')} alt="" className="w-full h-full" />
-          {festive() && <Cap x={x} y={y} w={w} tilt={-25} />}
+          {festive() && <Cap x={56} y={2} w={52} tilt={-25} />}
         </span>
       </button>
-    )
-  }
-
-  return (
-    <div className="fixed z-30 bottom-[5.5rem] right-3 flex items-end gap-2 pointer-events-none" dir="rtl">
-      <style>{CSS}</style>
-      <button onClick={hush} className="pointer-events-auto flex flex-col items-center shrink-0" aria-label="دكتور البهايم">
-        <span key={say?.id ?? 'idle'} className={`block w-20 h-20 drop-shadow-lg ${ANIM[kind]}`}><Doctor pose={say?.pose ?? idlePose} /></span>
-        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-700 text-white whitespace-nowrap">دكتور البهايم</span>
-      </button>
-      <div aria-live="polite">
-        {say && (
-          <p key={say.id} className="bd-pop mb-10 max-w-[13rem] px-3 py-2 rounded-2xl rounded-br-sm bg-white border-2 border-emerald-200 shadow-lg text-sm font-semibold text-slate-800 leading-relaxed">{say.text}</p>
-        )}
-      </div>
-    </div>
+    </>
   )
 }
