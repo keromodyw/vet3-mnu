@@ -427,7 +427,7 @@ export default function Quiz() {
 
   return (
     <div className={`min-h-screen bg-slate-50 ${mode === 'instant' ? 'pb-60' : 'pb-28'}`}>
-      {mode === 'instant' && <Buddy qid={q.id} reaction={reaction} answered={locked} typed={answers[q.id] || ''} />}
+      {mode === 'instant' && <Buddy qid={q.id} reaction={reaction} answered={locked} typed={answers[q.id] || ''} done={allAnswered} />}
       {/* Header */}
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-lg border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 pt-3 pb-2">
