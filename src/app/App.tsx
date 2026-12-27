@@ -12,6 +12,7 @@ import AdminExams from '../pages/admin/Exams'
 import AdminQuestions from '../pages/admin/Questions'
 import AdminImport from '../pages/admin/Import'
 import AdminUsers from '../pages/admin/Users'
+import AdminVariants from '../pages/admin/Variants'
 import AdminSearch from '../pages/admin/Search'
 
 function App() {
@@ -30,6 +31,7 @@ function App() {
       <Route path="/admin/exams" element={<AdminExamsList />} />
       <Route path="/admin/courses/:courseId/exams" element={<AdminExams />} />
       <Route path="/admin/exams/:examId/questions" element={<AdminQuestions />} />
+      <Route path="/admin/exams/:examId/variants" element={<AdminVariants />} />
       <Route path="/admin/import" element={<AdminImport />} />
       <Route path="/admin/users" element={<AdminUsers />} />
       <Route path="/admin/search" element={<AdminSearch />} />

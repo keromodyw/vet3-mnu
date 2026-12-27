@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { FileSpreadsheet, ListChecks, Plus, Search } from 'lucide-react'
+import { FileSpreadsheet, Layers, ListChecks, Plus, Search } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useLive } from '../../lib/live'
 import { fuzzySearch, queryTokens } from '../../lib/search'
@@ -91,6 +91,10 @@ export default function AdminQuestions() {
       back={{ label: 'رجوع للامتحانات', to: data?.courseId ? `/admin/courses/${data.courseId}/exams` : '/admin/exams' }}
       actions={
         <>
+          <button onClick={() => navigate(`/admin/exams/${examId}/variants`)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-slate-700 font-medium hover:border-emerald-300">
+            <Layers className="w-4 h-4" />
+            نسخ الامتحان
+          </button>
           <button onClick={() => navigate(`/admin/import?examId=${examId}`)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-slate-700 font-medium hover:border-emerald-300">
             <FileSpreadsheet className="w-4 h-4" />
             رفع من Excel

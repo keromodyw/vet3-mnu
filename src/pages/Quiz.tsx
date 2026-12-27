@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, ChevronLeft, ChevronRight, Clock, Eraser, Flag, LayoutGrid, X, ZoomIn } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { shuffleArray } from '../utils/helpers'
 import { isEssay } from '../lib/questionType'
 import { evaluateEssayAnswer, getFeedbackText } from '../lib/essayGrader'
+import { applyVariant, MODE_HINT, MODE_LABEL, type Variant } from '../lib/variants'
 import { recordAttempt } from '../lib/analytics'
 
 type Key = 'A' | 'B' | 'C' | 'D'
@@ -47,6 +48,11 @@ export default function Quiz() {
   const navigate = useNavigate()
 
   const [questions, setQuestions] = useState<ExamQuestion[]>([])
+  const [rows, setRows] = useState<Question[]>([])
+  const [variants, setVariants] = useState<Variant[]>([])
+  // undefined = not chosen yet, null = the original exam
+  const [variant, setVariant] = useState<Variant | null | undefined>(undefined)
+  const [search] = useSearchParams()
   const [loading, setLoading] = useState(true)
   const [examName, setExamName] = useState('')
 
@@ -85,20 +91,33 @@ export default function Quiz() {
       const { data, error } = await supabase.from('questions').select('*').eq('exam_id', examId)
       if (error) throw error
 
-      const processed: ExamQuestion[] = shuffleArray<Question>(data || []).map((q) => {
-        const pool: Option[] = []
-        if (q.option_a) pool.push({ originalKey: 'A', text: q.option_a })
-        if (q.option_b) pool.push({ originalKey: 'B', text: q.option_b })
-        if (q.option_c) pool.push({ originalKey: 'C', text: q.option_c })
-        if (q.option_d) pool.push({ originalKey: 'D', text: q.option_d })
-        return { ...q, options: shuffleArray(pool) }
-      })
-      setQuestions(processed)
+      setRows(data || [])
+
+      // if the variants table is missing, the exam just works as before
+      const { data: vs } = await supabase.from('exam_variants').select('*').eq('exam_id', examId).order('created_at', { ascending: true })
+      // hide variants that no longer change anything
+      const useful = ((vs || []) as Variant[]).filter((v) => applyVariant<Question>(data || [], v).some((x, i) => x !== data![i]))
+      setVariants(useful)
+      setVariant(useful.find((v) => v.id === search.get('v')))
     } catch (error) {
       console.error('Error:', error)
     } finally {
       setLoading(false)
     }
+  }
+
+  // shuffled (and wrong choices drawn) fresh on every start
+  const start = (m: 'instant' | 'exam') => {
+    setQuestions(shuffleArray(applyVariant(rows, variant ?? null)).map((q) => {
+      const pool: Option[] = []
+      if (q.option_a) pool.push({ originalKey: 'A', text: q.option_a })
+      if (q.option_b) pool.push({ originalKey: 'B', text: q.option_b })
+      if (q.option_c) pool.push({ originalKey: 'C', text: q.option_c })
+      if (q.option_d) pool.push({ originalKey: 'D', text: q.option_d })
+      return { ...q, options: shuffleArray(pool) }
+    }))
+    setMode(m)
+    setPhase('running')
   }
 
   const total = questions.length
@@ -235,7 +254,7 @@ export default function Quiz() {
     )
   }
 
-  if (total === 0) {
+  if (rows.length === 0) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
         <div className="bg-white rounded-2xl p-8 text-center max-w-md w-full shadow-xl shadow-slate-200/60">
@@ -252,7 +271,7 @@ export default function Quiz() {
   if (phase === 'intro') {
     const modeCard = (m: 'instant' | 'exam', title: string, desc: string, badge: string) => (
       <button
-        onClick={() => { setMode(m); setPhase('running') }}
+        onClick={() => start(m)}
         className="w-full p-4 rounded-2xl border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/60 transition-all text-start group"
       >
         <div className="flex items-center justify-between mb-1">
@@ -268,13 +287,36 @@ export default function Quiz() {
           <div className="bg-gradient-to-br from-emerald-600 to-teal-700 p-7 text-center">
             <h1 className="text-2xl font-bold text-white mb-3">{examName}</h1>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-emerald-50 text-sm">
-              {total} سؤال
+              {rows.length} سؤال
             </div>
           </div>
           <div className="p-6 space-y-3">
-            <p className="text-sm text-slate-500 text-center mb-1">اختار طريقة الحل</p>
-            {modeCard('instant', 'إجابات مباشرة', 'تعرف صح ولا غلط وتشوف الشرح سؤال بسؤال', 'للمذاكرة')}
-            {modeCard('exam', 'نظام الامتحان', 'تحل براحتك وتقدر تغيّر إجاباتك، والنتيجة والشرح في الآخر', 'زي الامتحان')}
+            {variants.length > 0 && variant === undefined ? (
+              <>
+                <p className="text-sm text-slate-500 text-center mb-1">تحب تحل الأسئلة ازاي؟</p>
+                {[null, ...variants].map((v) => {
+                  const essays = rows.filter(isEssay).length
+                  const own = essays === rows.length ? 'essay' : essays === 0 ? 'mcq' : null
+                  const title = v ? v.name : own ? `${MODE_LABEL[own]} زي ما هي` : 'الامتحان زي ما هو'
+                  const hint = v ? MODE_HINT[v.mode] : own ? MODE_HINT[own] : ''
+                  return (
+                    <button key={v?.id ?? 'original'} onClick={() => setVariant(v)} className="w-full p-4 rounded-2xl border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/60 transition-all text-start">
+                      <h3 dir="auto" className="font-bold text-slate-900">{title}</h3>
+                      {hint && <p className="text-sm text-slate-600 leading-relaxed mt-1">{hint}</p>}
+                    </button>
+                  )
+                })}
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-slate-500 text-center mb-1">اختار طريقة الحل</p>
+                {modeCard('instant', 'إجابات مباشرة', 'تعرف صح ولا غلط وتشوف الشرح سؤال بسؤال', 'للمذاكرة')}
+                {modeCard('exam', 'نظام الامتحان', 'تحل براحتك وتقدر تغيّر إجاباتك، والنتيجة والشرح في الآخر', 'زي الامتحان')}
+                {variants.length > 0 && (
+                  <button onClick={() => setVariant(undefined)} className="w-full py-2 text-emerald-700 text-sm font-medium">غيّر نوع الأسئلة</button>
+                )}
+              </>
+            )}
             <button onClick={() => navigate('/')} className="w-full py-2 text-slate-500 hover:text-slate-900 text-sm">
               العودة للرئيسية
             </button>
