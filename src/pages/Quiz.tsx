@@ -6,6 +6,7 @@ import { shuffleArray } from '../utils/helpers'
 import { isEssay } from '../lib/questionType'
 import { evaluateEssayAnswer, getFeedbackText } from '../lib/essayGrader'
 import { applyVariant, MODE_HINT, MODE_LABEL, type Variant } from '../lib/variants'
+import Buddy, { vibrate, type Reaction, type ReactionKind } from '../components/Buddy'
 import { recordAttempt } from '../lib/analytics'
 
 type Key = 'A' | 'B' | 'C' | 'D'
@@ -64,6 +65,9 @@ export default function Quiz() {
   const [flagged, setFlagged] = useState<Set<string>>(new Set())
   const [checked, setChecked] = useState<Set<string>>(new Set()) // essays already evaluated (instant mode)
 
+  const [reaction, setReaction] = useState<Reaction | null>(null)
+  const streak = useRef(0) // + correct in a row, - wrong in a row
+  const cardRef = useRef<HTMLDivElement>(null)
   const [elapsed, setElapsed] = useState(0)
   const startRef = useRef(Date.now())
 
@@ -144,8 +148,29 @@ export default function Quiz() {
   const goNext = () => goTo(currentIndex + 1)
   const goPrev = () => goTo(currentIndex - 1)
 
+  const react = (kind: ReactionKind) => {
+    if (!q) return
+    vibrate(kind)
+    setReaction((r) => ({ qid: q.id, kind, n: (r?.n ?? 0) + 1 }))
+  }
+
+  const reactToAnswer = (good: boolean) => {
+    streak.current = good ? Math.max(streak.current, 0) + 1 : Math.min(streak.current, 0) - 1
+    react(good ? (streak.current >= 3 ? 'streak' : 'correct') : streak.current <= -2 ? 'wrongAgain' : 'wrong')
+    if (!good) cardRef.current?.animate([0, -12, 12, -10, 10, -5, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 450 })
+  }
+
+  // tapping again after the answer is locked
+  const tease = () => {
+    if (!q) return
+    const good = qEssay ? evaluateEssayAnswer(answers[q.id] || '', q.option_a || '').isCorrect : answers[q.id] === q.correct_answer
+    react(good ? 'teaseRight' : 'teaseWrong')
+  }
+
   const select = (key: Key) => {
-    if (!q || locked || qEssay) return
+    if (!q || qEssay) return
+    if (locked) return tease()
+    if (mode === 'instant') reactToAnswer(key === q.correct_answer)
     setAnswers((prev) => ({ ...prev, [q.id]: key }))
   }
 
@@ -161,7 +186,9 @@ export default function Quiz() {
 
   const evaluateCurrentEssay = () => {
     if (!q || !(answers[q.id] || '').trim()) return
+    if (checked.has(q.id)) return
     setChecked((prev) => new Set(prev).add(q.id))
+    reactToAnswer(evaluateEssayAnswer(answers[q.id], q.option_a || '').isCorrect)
   }
 
   const clearAnswer = () => {
@@ -399,7 +426,8 @@ export default function Quiz() {
   /* ---------------------------- main UI ---------------------------- */
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-28">
+    <div className={`min-h-screen bg-slate-50 ${mode === 'instant' ? 'pb-60' : 'pb-28'}`}>
+      {mode === 'instant' && <Buddy qid={q.id} reaction={reaction} answered={locked} typed={answers[q.id] || ''} />}
       {/* Header */}
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-lg border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 pt-3 pb-2">
@@ -438,7 +466,7 @@ export default function Quiz() {
       <div className="max-w-6xl mx-auto px-4 mt-5 lg:grid lg:grid-cols-[1fr_320px] lg:gap-6 lg:items-start">
         {/* Question card */}
         <main key={q.id} className="q-enter">
-          <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-5 sm:p-8">
+          <div ref={cardRef} className="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-5 sm:p-8">
             <div className="flex items-center justify-between mb-5">
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-sm font-semibold">
                 السؤال {currentIndex + 1} <span className="text-emerald-400">/</span> {total}
@@ -476,6 +504,7 @@ export default function Quiz() {
                   value={answers[q.id] || ''}
                   onChange={(e) => setEssayText(e.target.value)}
                   readOnly={locked}
+                  onClick={() => locked && tease()}
                   rows={6}
                   placeholder="اكتب إجابتك هنا..."
                   className={`w-full p-4 rounded-2xl border-2 text-base sm:text-lg leading-relaxed text-start focus:outline-none transition-colors ${locked ? 'bg-slate-50 border-slate-200 text-slate-600' : 'border-slate-200 focus:border-emerald-500'}`}
@@ -530,7 +559,7 @@ export default function Quiz() {
                   <button
                     key={opt.originalKey}
                     onClick={() => select(opt.originalKey)}
-                    disabled={locked}
+                    aria-disabled={locked}
                     className={`w-full flex items-center gap-4 p-4 rounded-2xl border-2 text-start transition-all ${style} ${locked ? 'cursor-default' : 'active:scale-[0.99]'}`}
                   >
                     <span className={`w-9 h-9 rounded-full flex items-center justify-center font-bold flex-shrink-0 ${badge}`}>
