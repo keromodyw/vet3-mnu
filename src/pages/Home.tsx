@@ -1,3 +1,4 @@
+import ThemeToggle from '../components/ThemeToggle'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BookOpen, Search, ArrowLeft, Download, FileText } from 'lucide-react'
@@ -142,6 +143,7 @@ export default function Home() {
           alt="Hero Cover" 
           className="absolute inset-0 w-full h-full object-cover opacity-20"
         />
+        <ThemeToggle className="absolute top-4 left-4 z-10 bg-white border-slate-200 text-slate-900 shadow-lg" />
         <div className="relative max-w-6xl mx-auto px-4 py-12 sm:py-16">
           <div className="text-center">
             <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-white/95 backdrop-blur-sm mb-6 shadow-2xl p-2">

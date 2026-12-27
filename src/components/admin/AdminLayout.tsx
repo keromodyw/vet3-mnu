@@ -1,3 +1,4 @@
+import ThemeToggle from '../ThemeToggle'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ExternalLink, FileSpreadsheet, Folder, LayoutDashboard, LogOut, Menu, Search, UserCog, X, ArrowRight } from 'lucide-react'
@@ -104,15 +105,18 @@ export default function AdminLayout({ title, subtitle, actions, back, live, chil
       </nav>
 
       <div className="p-3 border-t border-white/10 space-y-1 flex-shrink-0">
+        <div className="flex items-center gap-2">
         <a
           href={import.meta.env.BASE_URL}
           target="_blank"
           rel="noreferrer"
-          className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/5 hover:text-white"
+          className="flex-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/5 hover:text-white"
         >
           <ExternalLink className="w-4 h-4" />
           افتح الموقع
         </a>
+          <ThemeToggle className="bg-white/5 border-white/10 text-white hover:bg-white/10" />
+        </div>
         <div className="flex items-center gap-3 px-4 py-2.5">
           <div className="w-9 h-9 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-bold">
             {(user?.name || 'أ').trim().charAt(0)}
