@@ -1,6 +1,6 @@
 // "دكتور البهايم": the little doctor who reacts while solving in instant mode
 import { useEffect, useRef, useState } from 'react'
-import { src } from '../lib/buddyImages'
+import { src, useBuddyReady } from '../lib/buddyImages'
 import { shuffleArray } from '../utils/helpers'
 
 export type ReactionKind = 'correct' | 'streak' | 'wrong' | 'wrongAgain' | 'teaseRight' | 'teaseWrong'
@@ -139,13 +139,14 @@ const MOVE = {
 } satisfies Record<string, Keyframe[]>
 
 // all poses are stacked and cross-faded, like one character changing expression
+// every picture shares one canvas: the face is always at the same spot, props stick out on the sides
+const FRAME = 'absolute bottom-0 left-1/2 -translate-x-1/2 h-full w-auto max-w-none'
+
 function Doctor({ pose }: { pose: number }) {
-  const [seen, setSeen] = useState([pose])
-  if (!seen.includes(pose)) setSeen([...seen.slice(-7), pose])
   return (
     <span className="relative block w-full h-full">
-      {seen.map((i) => (
-        <img key={i} src={src(i)} alt="" draggable={false} className="absolute inset-0 w-full h-full"
+      {Array.from({ length: 76 }, (_, i) => i + 1).map((i) => (
+        <img key={i} src={src(i)} alt="" draggable={false} className={FRAME}
           style={{ opacity: i === pose ? 1 : 0, transition: i === pose ? 'opacity .18s ease-out' : 'opacity .2s ease-in .12s' }} />
       ))}
     </span>
@@ -176,7 +177,12 @@ const line = (kind: keyof typeof SAY, id: number) => {
   return { text, kind: kind as Say, pose, id }
 }
 
-export default function Buddy({ qid, reaction, answered, typed, done, onExplain }: Props) {
+// appears only once all his pictures are in memory
+export default function Buddy(props: Props) {
+  return useBuddyReady() ? <Character {...props} /> : null
+}
+
+function Character({ qid, reaction, answered, typed, done, onExplain }: Props) {
   const [say, setSay] = useState<{ text: string; kind: Say; pose: number; id: number } | null>(() => line('hello', 0))
   // tap him: he complains (leaving), then waits peeking from the side (away)
   const [state, setState] = useState<'here' | 'leaving' | 'away'>('here')
@@ -210,7 +216,7 @@ export default function Buddy({ qid, reaction, answered, typed, done, onExplain 
 
   // drag him anywhere on screen; a tap without moving still hushes him
   const [pos, setPos] = useState({ x: 0, y: 0 })
-  const [bubble, setBubble] = useState({ right: false, width: 208 }) // which side has room
+  const [bubble, setBubble] = useState(() => ({ right: false, width: Math.min(208, window.innerWidth - 180) })) // which side has room
   const drag = useRef<{ px: number; py: number; x: number; y: number; box: DOMRect } | null>(null)
   const dragged = useRef(false)
 
@@ -242,18 +248,18 @@ export default function Buddy({ qid, reaction, answered, typed, done, onExplain 
       setSay(line('drag', Date.now()))
     }
     const { clientWidth: vw, clientHeight: vh } = document.documentElement
-    dx = Math.max(-d.box.left, Math.min(vw - d.box.right, dx))
+    dx = Math.max(36 - d.box.left, Math.min(vw - 36 - d.box.right, dx)) // room for the props
     dy = Math.max(-d.box.top, Math.min(vh - d.box.bottom, dy))
     setPos({ x: d.x + dx, y: d.y + dy })
     const left = d.box.left + dx
     const right = left + d.box.width / 2 < vw / 2
-    setBubble({ right, width: Math.min(208, (right ? vw - left - d.box.width : left) - 8) })
+    setBubble({ right, width: Math.min(208, (right ? vw - left - d.box.width : left) - 32) })
   }
   const dragEnd = () => { stopHold(); drag.current = null }
 
   // screen rotated or resized: go back to the corner so he is never off screen
   useEffect(() => {
-    const reset = () => { setPos({ x: 0, y: 0 }); setBubble({ right: false, width: 208 }) }
+    const reset = () => { setPos({ x: 0, y: 0 }); setBubble({ right: false, width: Math.min(208, window.innerWidth - 180) }) }
     window.addEventListener('resize', reset)
     return () => window.removeEventListener('resize', reset)
   }, [])
@@ -299,7 +305,7 @@ export default function Buddy({ qid, reaction, answered, typed, done, onExplain 
   return (
     <>
       <style>{CSS}</style>
-      <div className="bd-nosel fixed z-30 bottom-[5.5rem] right-2 pointer-events-none" dir="rtl" onContextMenu={(e) => e.preventDefault()}
+      <div className="bd-nosel fixed z-30 bottom-[5.5rem] right-9 pointer-events-none" dir="rtl" onContextMenu={(e) => e.preventDefault()}
         style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}>
         <button onClick={hush} tabIndex={away ? -1 : 0} aria-label="دكتور البهايم"
           onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} onContextMenu={(e) => e.preventDefault()}
@@ -310,7 +316,7 @@ export default function Buddy({ qid, reaction, answered, typed, done, onExplain 
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-700 text-white whitespace-nowrap">دكتور البهايم</span>
         </button>
         <p aria-live="polite" style={{ maxWidth: bubble.width }}
-          className={`absolute bottom-10 w-max px-3 py-2 rounded-2xl bg-white border-2 border-emerald-200 shadow-lg text-sm font-semibold text-slate-800 leading-relaxed transition-[opacity,transform] duration-300 ease-out ${bubble.right ? 'left-full rounded-bl-sm origin-bottom-left' : 'right-full rounded-br-sm origin-bottom-right'} ${say && !away ? 'opacity-100 scale-100' : 'opacity-0 scale-75 translate-y-2'}`}>
+          className={`absolute bottom-10 w-max px-3 py-2 rounded-2xl bg-white border-2 border-emerald-200 shadow-lg text-sm font-semibold text-slate-800 leading-relaxed transition-[opacity,transform] duration-300 ease-out ${bubble.right ? 'left-full ml-6 rounded-bl-sm origin-bottom-left' : 'right-full mr-6 rounded-br-sm origin-bottom-right'} ${say && !away ? 'opacity-100 scale-100' : 'opacity-0 scale-75 translate-y-2'}`}>
           {lastText.current}
         </p>
       </div>

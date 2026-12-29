@@ -37,7 +37,7 @@ export default function Results() {
 
       <main className="max-w-4xl mx-auto px-4 -mt-8">
         <div className="bg-white rounded-2xl shadow-xl shadow-slate-200/50 p-8 mb-6 text-center">
-          <img src={src(result.score >= 50 ? 73 : 75)} alt="دكتور البهايم" className="w-32 h-32 mx-auto" />
+          <img src={src(result.score >= 50 ? 73 : 75)} alt="دكتور البهايم" className="h-32 w-auto max-w-full mx-auto" />
           <div className="text-6xl font-bold text-emerald-600 mb-2">{result.score}%</div>
           <p className="text-slate-600 mb-6">الدرجة النهائية</p>
           

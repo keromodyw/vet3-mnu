@@ -55,7 +55,7 @@ export default function Explain({ ask, onClose }: { ask: Ask; onClose: () => voi
           onPointerDown={(e) => { from.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId) }}
           onPointerMove={(e) => { if (from.current !== null) setDrag(Math.max(0, e.clientY - from.current)) }}
           onPointerUp={release} onPointerCancel={release}>
-          <img src={src(!a ? 55 : a.error ? 22 : 11)} alt="" draggable={false} className="absolute -top-[5.5rem] left-1 w-28 h-28 pointer-events-none drop-shadow-lg" />
+          <img src={src(!a ? 55 : a.error ? 22 : 11)} alt="" draggable={false} className="absolute -top-[5.5rem] left-1 h-28 w-auto max-w-none pointer-events-none drop-shadow-lg" />
           <div className="w-12 h-1.5 rounded-full bg-slate-300 mx-auto mb-2" />
           <p className="font-bold text-emerald-800">دكتور البهايم بيشرح 👨‍⚕️</p>
         </div>
