@@ -6,50 +6,117 @@ import { shuffleArray } from '../utils/helpers'
 export type ReactionKind = 'correct' | 'streak' | 'wrong' | 'wrongAgain' | 'teaseRight' | 'teaseWrong'
 export interface Reaction { qid: string; kind: ReactionKind; n: number }
 
-const SAY: Record<ReactionKind | 'hello' | 'think' | 'long' | 'bye' | 'hush' | 'back' | 'drag' | 'cheat', string[]> = {
+type Say = keyof typeof MOVE
+
+// [picture, sentence]: picture N is src/assets/buddy/N.webp (order in the poses manifest)
+const SAY: Record<Exclude<Say, 'idle'>, [number, string][]> = {
   correct: [
-    'أحسنت! إجابة صحيحة!! 🎉', 'برافو عليك! صح 100%! 👍', 'يا سلام! فالح يا معلم! 🧠', 'تمام! كده صح! ✅',
-    'ماشي يا دكتور! برافوو! 👨‍⚕️', 'استمر!! 🚀', 'صح يا غالي! يلا اللي بعده! 💪', 'برافو! دي إجابة ممتازة! 👏',
-    'أحسنت! إجابة ذكية! 🤓', 'صح! خلينا نكمل! 🏃‍♂️', 'الله عليك! البهايم كلها فخورة بيك 🐄', 'ده إنت مذاكر من ورانا! 👀',
+    [3, 'أحسنت! إجابة صحيحة!! 🎉'],
+    [4, 'برافو عليك! صح 100%! 👍'],
+    [5, 'يا سلام! فالح يا معلم! 🧠'],
+    [6, 'تمام! كده صح! ✅'],
+    [7, 'ماشي يا دكتور! برافوو! 👨‍⚕️'],
+    [8, 'استمر!! 🚀'],
+    [9, 'صح يا غالي! يلا اللي بعده! 💪'],
+    [10, 'برافو! دي إجابة ممتازة! 👏'],
+    [11, 'أحسنت! إجابة ذكية! 🤓'],
+    [12, 'صح! خلينا نكمل! 🏃‍♂️'],
+    [13, 'الله عليك! البهايم كلها فخورة بيك 🐄'],
+    [14, 'ده إنت مذاكر من ورانا! 👀'],
+    [15, 'برافو! دي إجابة ممتازة! 👏'],
   ],
   streak: [
-    'إيه الحلاوة دي! ورا بعض كده؟ 🔥', 'ولعتهااا! حد يطفيه 🚒', 'امتياز جاي في السكة يا دكتور 😍',
-    'كفاية بقى هتعين نفسك معيد! 🎓', 'الجاموسة نفسها سقفتلك 🐃👏',
+    [16, 'إيه الحلاوة دي! ورا بعض كده؟ 🔥'],
+    [17, 'ولعتهااا! حد يطفيه 🚒'],
+    [18, 'امتياز جاي في السكة يا دكتور 😍'],
+    [19, 'كفاية بقى هتعين نفسك معيد! 🎓'],
+    [20, 'الجاموسة نفسها سقفتلك 🐃👏'],
   ],
   wrong: [
-    'للأسف.. إجابة خاطئة! 😅', 'آه.. مش دي الصح! 🤔', 'ياعم دي مش الصح للأسف! 🧐', 'للأسف.. حاول تاني في السؤال اللي بعده! 💪',
-    'مش دي.. بس معلش! 😄', 'آه يا حبيبي.. غلط! ❌', 'للأسف مش صح.. استمر معلش! 🚀', 'غلطة بسيطة.. مش مشكلة! 😉',
-    'مش دي الإجابة.. بس بردو استمر! 👍', 'ياعم ابوس ايدك ركز بقى شوية!', 'امال مين هيجيب GPA 4 ؟؟! 🤡',
+    [21, 'للأسف.. إجابة خاطئة! 😅'],
+    [22, 'آه.. مش دي الصح! 🤔'],
+    [23, 'ياعم دي مش الصح للأسف! 🧐'],
+    [24, 'للأسف.. حاول تاني في السؤال اللي بعده! 💪'],
+    [25, 'مش دي.. بس معلش! 😄'],
+    [26, 'آه يا حبيبي.. غلط! ❌'],
+    [27, 'للأسف مش صح.. استمر معلش! 🚀'],
+    [28, 'غلطة بسيطة.. مش مشكلة! 😉'],
+    [29, 'مش دي الإجابة.. بس بردو استمر! 👍'],
+    [30, 'ياعم ابوس ايدك ركز بقى شوية!'],
+    [31, 'امال مين هيجيب GPA 4 ؟؟! 🤡'],
+    [32, 'للأسف.. حاول تاني في السؤال اللي بعده! 💪'],
   ],
   wrongAgain: [
-    'تاني؟! قلبي مش مستحمل 😭', 'البقرة بتعيط في العيادة دلوقتي 🐄💔', 'إنت بتنقّي الغلط بالعافية؟ 🥲',
-    'قوم اغسل وشك وتعالى يا دكتور 🚿', 'يا ابني الحيوانات أمانة في رقبتك! 😩',
+    [33, 'تاني؟! قلبي مش مستحمل 😭'],
+    [34, 'البقرة بتعيط في العيادة دلوقتي 🐄💔'],
+    [35, 'إنت بتنقّي الغلط بالعافية؟ 🥲'],
+    [36, 'قوم اغسل وشك وتعالى يا دكتور 🚿'],
+    [37, 'يا ابني الحيوانات أمانة في رقبتك! 😩'],
+    [38, 'يا ابني الحيوانات أمانة في رقبتك! 😩'],
+    [71, 'يا ابني الحيوانات أمانة في رقبتك! 😩'],
+    [75, 'تاني؟! قلبي مش مستحمل 😭'],
   ],
   teaseRight: [
-    'يا سلام! أنت صح.. ليه تغيرها؟ 😅', 'هتخسر النقطة دي يا معلم! 😄', 'دي صح.. متخلعش منها! 🤔',
-    'يا عمدة أنت صح.. اللي بعده يلا! 😎', 'دي إجابة حلوة.. خليها! 💎', 'أنت صح يا غالي.. ثق في نفسك! 💪',
+    [39, 'يا سلام! أنت صح.. ليه تغيرها؟ 😅'],
+    [40, 'هتخسر النقطة دي يا معلم! 😄'],
+    [41, 'دي صح.. متخلعش منها! 🤔'],
+    [42, 'يا عمدة أنت صح.. اللي بعده يلا! 😎'],
+    [43, 'دي إجابة حلوة.. خليها! 💎'],
+    [44, 'أنت صح يا غالي.. ثق في نفسك! 💪'],
   ],
   teaseWrong: [
-    'اااه يا خلبوص .. كمل يا غاالي يلااا', 'لا لا لا .. لابس لابس يا حلوو 😄', 'مفيش تغيير دلوقتي .. خلاص كدة! 🤷‍♂️',
-    'ياعم كده كده جبت العيد .. خلاص يا برنس! 😂', 'ده اختيارك يا معلم .. ما تتندمش! 🎯', 'خلاص يا باشا .. روح للسؤال اللي بعده! 👉',
-    'يا عمدة .. ما فيش تعديل بعد كدة! 👑', 'دي إجابتك يا غالي .. اتعلم من أخطائك بقى! ❤️', 'خلصنا.. روح احل الباقي! 🚀',
-    'ما تخليش الندم يضايقك .. استمر! 💪', 'أيوة كده.. تعيش و تاخد غيرها! 👍', 'أنت راجل .. ما ترجعش في كلامك! 🦁',
-    'خلينا نكمل .. مش وقت التغيير! ⏰',
+    [45, 'اااه يا خلبوص .. كمل يا غاالي يلااا'],
+    [46, 'لا لا لا .. لابس لابس يا حلوو 😄'],
+    [47, 'مفيش تغيير دلوقتي .. خلاص كدة! 🤷‍♂️'],
+    [48, 'ياعم كده كده جبت العيد .. خلاص يا برنس! 😂'],
+    [49, 'ده اختيارك يا معلم .. ما تتندمش! 🎯'],
+    [50, 'خلاص يا باشا .. روح للسؤال اللي بعده! 👉'],
+    [51, 'يا عمدة .. ما فيش تعديل بعد كدة! 👑'],
+    [52, 'دي إجابتك يا غالي .. اتعلم من أخطائك بقى! ❤️'],
+    [45, 'خلصنا.. روح احل الباقي! 🚀'],
+    [52, 'ما تخليش الندم يضايقك .. استمر! 💪'],
+    [48, 'أيوة كده.. تعيش و تاخد غيرها! 👍'],
+    [51, 'أنت راجل .. ما ترجعش في كلامك! 🦁'],
+    [53, 'خلينا نكمل .. مش وقت التغيير! ⏰'],
   ],
-  cheat: ['جاوب الأول يا نصاب 😏'],
-  hello: ['ازيك ياعم، ركز بقى كدة و متكسفناش 😎'],
-  bye: ['باااااي! 👋'],
-  hush: ['حاضر هسكت اهو', 'بتخرسني يعني؟ ماااشي يا لمبي'],
-  drag: ['بتعمل ايه يا مجنون؟!'],
-  back: ['أهلاً ياسيدي، اتفضل خلصنا بقى'],
+  cheat: [
+    [14, 'جاوب الأول يا نصاب 😏'],
+  ],
+  hello: [
+    [1, 'ازيك ياعم، ركز بقى كدة و متكسفناش 😎'],
+    [2, 'ركز بقى... و متكسفناش 😉'],
+  ],
+  bye: [
+    [70, 'باااااي! 👋'],
+  ],
+  hush: [
+    [67, 'حاضر هسكت اهو'],
+    [68, 'بتخرسني يعني؟ ماااشي يا لمبي'],
+  ],
+  drag: [
+    [66, 'بتعمل ايه يا مجنون؟!'],
+  ],
+  back: [
+    [69, 'أهلاً ياسيدي، اتفضل خلصنا بقى'],
+  ],
   think: [
-    'خد نفسك.. إنت عارفها 😌', 'اقرا السؤال تاني براحة 👀', 'استبعد اللي مستحيل الأول 🕵️', 'أول إحساس غالبًا بيكون صح 😉',
-    'أنا واثق فيك يا دكتور 💪', 'ركز في الكلمة المفتاحية في السؤال 🔑', 'فكر فيها كأن الحالة قدامك في العيادة 🐕',
+    [54, 'خد نفسك.. إنت عارفها 😌'],
+    [55, 'اقرا السؤال تاني براحة 👀'],
+    [56, 'استبعد اللي مستحيل الأول 🕵️'],
+    [57, 'أول إحساس غالبًا بيكون صح 😉'],
+    [58, 'أنا واثق فيك يا دكتور 💪'],
+    [59, 'ركز في الكلمة المفتاحية في السؤال 🔑'],
+    [60, 'فكر فيها كأن الحالة قدامك في العيادة 🐕'],
+    [61, 'اقرا السؤال تاني براحة 👀'],
   ],
   long: [
-    'إنت نمت ولا إيه؟ 😴', 'الخروف زهق من الانتظار 🐑', 'اختار حاجة ونتعلم منها، ولا يهمك ❤️', 'لسه بتفكر؟ أنا شعري شاب 👴',
+    [62, 'إنت نمت ولا إيه؟ 😴'],
+    [63, 'الخروف زهق من الانتظار 🐑'],
+    [64, 'اختار حاجة ونتعلم منها، ولا يهمك ❤️'],
+    [65, 'لسه بتفكر؟ أنا شعري شاب 👴'],
   ],
 }
+const IDLE = [1, 6, 72, 74, 76]
 
 // shuffle bag: everything in a list shows once (random order) before any repeat
 const bags = new Map<readonly unknown[], unknown[]>()
@@ -59,32 +126,6 @@ function pick<T>(list: T[]): T {
   return bag.pop()!
 }
 
-type Situation = keyof typeof SAY | 'idle'
-
-// numbers = pictures in src/assets/buddy
-const POSES: Record<Situation, number[]> = {
-  cheat: [25], hello: [12, 16, 40], idle: [0, 1, 12, 16, 22, 29, 38], think: [3, 8, 9, 20, 24], long: [7, 8, 33],
-  correct: [4, 5, 17, 18, 21, 39], streak: [5, 2, 9, 17, 18, 19, 39], wrong: [6, 7, 26, 37], wrongAgain: [10, 11, 27, 37],
-  teaseRight: [9, 4, 17, 22], teaseWrong: [11, 13, 25, 34, 37], bye: [12, 40], hush: [15, 31, 32], back: [0, 16, 34, 40], drag: [10, 11, 26, 28],
-}
-const POSE_COUNT = 41
-
-// lines that always come with their own picture
-const OWN_POSE: Record<string, number> = {
-  'الله عليك! البهايم كلها فخورة بيك 🐄': 30,
-  'لسه بتفكر؟ أنا شعري شاب 👴': 35,
-  'البقرة بتعيط في العيادة دلوقتي 🐄💔': 36,
-  'إنت نمت ولا إيه؟ 😴': 33,
-  'استمر!! 🚀': 23,
-  'صح! خلينا نكمل! 🏃‍♂️': 23,
-  'امتياز جاي في السكة يا دكتور 😍': 19,
-  'كفاية بقى هتعين نفسك معيد! 🎓': 19,
-  'تاني؟! قلبي مش مستحمل 😭': 27,
-  'ياعم ابوس ايدك ركز بقى شوية!': 37,
-  'حاضر هسكت اهو': 32,
-  'بتخرسني يعني؟ ماااشي يا لمبي': 25,
-}
-
 // one motion per situation, played on the same element so he never blinks out
 const up = (y: number) => ({ transform: `translateY(${y}px)` })
 const turn = (d: number) => ({ transform: `rotate(${d}deg)` })
@@ -92,16 +133,18 @@ const sway = (x: number) => ({ transform: `translateX(${x}px)` })
 const hop = [up(0), up(-12), up(0), up(-5), up(0)]
 const lean = [turn(0), turn(-6), turn(5), turn(-2), turn(0)]
 const no = [sway(0), sway(-5), sway(4), sway(-3), sway(2), sway(0)]
-const MOVE: Record<Situation, Keyframe[]> = {
+const MOVE = {
   cheat: no, hello: lean, idle: [], think: lean, long: lean, correct: hop, streak: hop,
   wrong: no, wrongAgain: no, teaseRight: lean, teaseWrong: lean, bye: lean, hush: no, back: hop, drag: lean,
-}
+} satisfies Record<string, Keyframe[]>
 
 // all poses are stacked and cross-faded, like one character changing expression
 function Doctor({ pose }: { pose: number }) {
+  const [seen, setSeen] = useState([pose])
+  if (!seen.includes(pose)) setSeen([...seen.slice(-7), pose])
   return (
     <span className="relative block w-full h-full">
-      {Array.from({ length: POSE_COUNT }, (_, i) => (
+      {seen.map((i) => (
         <img key={i} src={src(i)} alt="" draggable={false} className="absolute inset-0 w-full h-full"
           style={{ opacity: i === pose ? 1 : 0, transition: i === pose ? 'opacity .18s ease-out' : 'opacity .2s ease-in .12s' }} />
       ))}
@@ -129,12 +172,12 @@ interface Props {
 }
 
 const line = (kind: keyof typeof SAY, id: number) => {
-  const text = pick(SAY[kind])
-  return { text, kind: kind as Situation, pose: OWN_POSE[text] ?? pick(POSES[kind]), id }
+  const [pose, text] = pick(SAY[kind])
+  return { text, kind: kind as Say, pose, id }
 }
 
 export default function Buddy({ qid, reaction, answered, typed, done, onExplain }: Props) {
-  const [say, setSay] = useState<{ text: string; kind: Situation; pose: number; id: number } | null>(() => line('hello', 0))
+  const [say, setSay] = useState<{ text: string; kind: Say; pose: number; id: number } | null>(() => line('hello', 0))
   // tap him: he complains (leaving), then waits peeking from the side (away)
   const [state, setState] = useState<'here' | 'leaving' | 'away'>('here')
 
@@ -234,9 +277,9 @@ export default function Buddy({ qid, reaction, answered, typed, done, onExplain 
     return () => clearTimeout(t)
   }, [say])
 
-  const [idlePose, setIdlePose] = useState(() => pick(POSES.idle))
+  const [idlePose, setIdlePose] = useState(() => pick(IDLE))
   useEffect(() => {
-    const t = window.setInterval(() => setIdlePose(pick(POSES.idle)), 10000)
+    const t = window.setInterval(() => setIdlePose(pick(IDLE)), 10000)
     return () => clearInterval(t)
   }, [])
   const pose = say?.pose ?? idlePose

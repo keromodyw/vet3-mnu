@@ -3,10 +3,10 @@ const FILES = import.meta.glob('../assets/buddy/*.webp', { eager: true, query: '
 
 export const src = (i: number | 'peek' | 'peek2') => FILES[`../assets/buddy/${i}.webp`]
 
-// kept in an array so the browser doesn't throw the decoded images away
-export const preloaded = Object.values(FILES).map((url) => {
+// download them in the background after the page is ready (kept so they stay cached)
+export const preloaded: HTMLImageElement[] = []
+window.setTimeout(() => Object.values(FILES).forEach((url) => {
   const img = new Image()
   img.src = url
-  img.decode?.().catch(() => {})
-  return img
-})
+  preloaded.push(img)
+}), 2500)
